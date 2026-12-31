@@ -1,5 +1,8 @@
 package com.mygdx.darkknight.menus;
 
+import com.mygdx.darkknight.Checkpoint;
+import com.mygdx.darkknight.Ui;
+
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
@@ -15,7 +18,6 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.audio.Music;
-import com.badlogic.gdx.audio.Sound;
 import com.mygdx.darkknight.TbGame;
 
 
@@ -31,7 +33,6 @@ public class StartMenu implements Screen {
     private TextButton exitButton;
     private BitmapFont font;
     private Music backgroundMusic;
-    private Sound clickSound;
     private float alpha = 0;
 
     public StartMenu() {
@@ -74,10 +75,7 @@ public class StartMenu implements Screen {
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("startMusic.mp3"));
         backgroundMusic.setLooping(true); // повторювати без кінця
 
-        // Завантаження звуку кліку
-        clickSound = Gdx.audio.newSound(Gdx.files.internal("startButtonSound.mp3"));
-
-        font = new BitmapFont(Gdx.files.internal("medievalLightFont.fnt"));
+        font = Ui.font("medievalLightFont.fnt");
 
         textureUp = new Texture(Gdx.files.internal("startButtonImage.png"));
         textureOver = new Texture(Gdx.files.internal("startButtonOver.png"));
@@ -90,14 +88,23 @@ public class StartMenu implements Screen {
         style.fontColor = Color.valueOf("C0C0C0");
 
         // Кнопки Start Game і Exit тепер будуть використовувати цей стиль
-        startButton = new TextButton("Start Game", style);
+        Checkpoint checkpoint = Checkpoint.load();
+        TextButton continueButton = new TextButton("Continue", style);
+        continueButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                Ui.playClick();
+                Ui.switchScreen(new LoadingScreen((Game) Gdx.app.getApplicationListener(), checkpoint));
+            }
+        });
+
+        // Старе збереження перезапишеться лише після першого боса нової гри
+        startButton = new TextButton(checkpoint != null ? "New Game" : "Start Game", style);
         startButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
-                Game game = (Game) Gdx.app.getApplicationListener();
-                Gdx.input.setInputProcessor(null);
-                game.setScreen(new LoadingScreen(game));
+                Ui.playClick();
+                Ui.switchScreen(new LoadingScreen((Game) Gdx.app.getApplicationListener(), null));
             }
         });
 
@@ -105,7 +112,7 @@ public class StartMenu implements Screen {
         exitButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
+                Ui.playClick();
                 Gdx.app.exit();
             }
         });
@@ -115,10 +122,16 @@ public class StartMenu implements Screen {
         table.center();
         table.padTop(screenHeight*65/100);
 
+        // Три кнопки мають влізти туди ж, де були дві
+        float buttonHeight = screenHeight * (checkpoint != null ? 9.5f : 12f) / 100;
+        float buttonGap = screenHeight * (checkpoint != null ? 1.5f : 3f) / 100;
+        if (checkpoint != null) {
+            table.add(continueButton).width(screenWidth*22/100).height(buttonHeight).padBottom(buttonGap);
+            table.row();
+        }
+        table.add(startButton).width(screenWidth*22/100).height(buttonHeight).padBottom(buttonGap);
         table.row();
-        table.add(startButton).width(screenWidth*22/100).height(screenHeight*12/100).padBottom(screenHeight*3/100);
-        table.row();
-        table.add(exitButton).width(screenWidth*22/100).height(screenHeight*12/100).padBottom(screenHeight*3/100);
+        table.add(exitButton).width(screenWidth*22/100).height(buttonHeight).padBottom(buttonGap);
         stage.addActor(table);
     }
 
@@ -155,7 +168,6 @@ public class StartMenu implements Screen {
     }
     @Override
     public void show() {
-        Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
         if (!backgroundMusic.isPlaying()) {
             backgroundMusic.play();
         }
@@ -193,7 +205,6 @@ public class StartMenu implements Screen {
         textureUp.dispose();
         font.dispose();
         backgroundMusic.dispose();
-        clickSound.dispose();
         textureOver.dispose();
         textureDown.dispose();
         Gdx.input.setInputProcessor(null);

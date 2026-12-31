@@ -1,5 +1,9 @@
 package com.mygdx.darkknight.menus;
 
+import com.mygdx.darkknight.Ui;
+import com.mygdx.darkknight.Checkpoint;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
@@ -16,6 +20,7 @@ import com.mygdx.darkknight.TbGame;
 public class LoadingScreen implements Screen {
     private Texture backgroundTexture;
     private Game game;
+    private Checkpoint checkpoint;
     private SpriteBatch batch;
     private BitmapFont font;
     private ShapeRenderer shapeRenderer;
@@ -27,10 +32,11 @@ public class LoadingScreen implements Screen {
     private float dotTimer = 0f;
     private int dotCount = 0;
 
-    public LoadingScreen(Game game) {
+    public LoadingScreen(Game game, Checkpoint checkpoint) {
         this.game = game;
+        this.checkpoint = checkpoint;
         batch = new SpriteBatch();
-        font = new BitmapFont(Gdx.files.internal("medievalLightFontBigger.fnt"));
+        font = Ui.font("medievalLightFontBigger.fnt");
         shapeRenderer = new ShapeRenderer();
 
         progress = 0f;
@@ -56,7 +62,7 @@ public class LoadingScreen implements Screen {
         if (transitioning) {
             transitionAlpha += delta;
             if (transitionAlpha >= 1f) {
-                game.setScreen(new TbGame());
+                game.setScreen(new TbGame(checkpoint));
                 Gdx.input.setInputProcessor(null);
                 dispose();
                 return;
@@ -98,7 +104,7 @@ public class LoadingScreen implements Screen {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
         float barWidth = screenWidth * 0.6f;
-        float barHeight = 12f;
+        float barHeight = 12f * Ui.scale();
         float x = (screenWidth - barWidth) / 2f;
         float y = screenHeight * 0.15f;
 
@@ -113,8 +119,9 @@ public class LoadingScreen implements Screen {
         batch.begin();
         font.setColor(1, 1, 1, alpha);
         String loadingText = "Loading" + ".".repeat(dotCount);
-        float textX = (screenWidth - font.getScaleX() * loadingText.length() * 10) / 2f;
-        font.draw(batch, loadingText, textX, y + 75);
+        // Центруємо за словом без крапок, щоб напис не смикався
+        float textX = (screenWidth - new GlyphLayout(font, "Loading").width) / 2f;
+        font.draw(batch, loadingText, textX, y + 75 * Ui.scale());
         batch.end();
 
         // 5. Плавне затемнення при переході до гри
@@ -144,6 +151,7 @@ public class LoadingScreen implements Screen {
     public void dispose() {
         batch.dispose();
         font.dispose();
+        backgroundTexture.dispose();
         shapeRenderer.dispose();
     }
 }
