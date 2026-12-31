@@ -1,9 +1,11 @@
 package com.mygdx.darkknight.menus;
 
+import com.mygdx.darkknight.Assets;
 import com.mygdx.darkknight.Ui;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Music;
@@ -36,12 +38,18 @@ public class EndMenu implements Screen {
         stage = new Stage(new ScreenViewport());
         Gdx.input.setInputProcessor(stage);
 
-        float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
         backgroundTexture = new Texture(Gdx.files.internal(backgroundPath));
+        // Напис і корона стоять біля самих країв картинки, тож обрізати її не можна:
+        // на довгих екранах вона лежить посередині, а боки закриває її ж затемнена копія
+        Image sides = new Image(Ui.cover(backgroundTexture));
+        sides.setFillParent(true);
+        sides.setColor(0.3f, 0.3f, 0.3f, 1f);
+        stage.addActor(sides);
         Image backgroundImage = new Image(backgroundTexture);
-        backgroundImage.setFillParent(true);
+        backgroundImage.setSize(Ui.width(), screenHeight);
+        backgroundImage.setPosition((Gdx.graphics.getWidth() - Ui.width()) / 2f, 0);
         stage.addActor(backgroundImage);
 
         // Завантаження музики
@@ -73,14 +81,18 @@ public class EndMenu implements Screen {
         Table table = new Table();
         table.setFillParent(true);
         table.center();
-        table.padTop(screenHeight*85/100);
+        table.padTop(screenHeight * (Ui.isTouch() ? 82 : 85) / 100);
 
-        table.add(mainMenuButton).width(screenWidth * 22/100).height(screenHeight * 12/100);
+        table.add(mainMenuButton).width(Ui.buttonWidth()).height(Ui.buttonHeight());
         stage.addActor(table);
     }
 
     @Override
     public void render(float delta) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.BACK)) {
+            Ui.switchScreen(new StartMenu());
+            return;
+        }
         if (Gdx.input.getInputProcessor() != stage) {
             Gdx.input.setInputProcessor(stage);
         }
@@ -101,7 +113,7 @@ public class EndMenu implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         stage.getBatch().begin();
         stage.getBatch().setColor(0, 0, 0, 1f - alpha); // Чорне перекриття, що зникає
-        stage.getBatch().draw(backgroundTexture, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        stage.getBatch().draw(Assets.pixel(), 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         stage.getBatch().end();
         Gdx.gl.glDisable(GL20.GL_BLEND);
     }

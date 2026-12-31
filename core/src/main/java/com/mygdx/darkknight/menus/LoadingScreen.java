@@ -46,8 +46,6 @@ public class LoadingScreen implements Screen {
     @Override
     public void show() {
         backgroundTexture = new Texture(Gdx.files.internal("startingMenuImage.png"));
-        Image backgroundImage = new Image(backgroundTexture);
-        backgroundImage.setFillParent(true);
         Gdx.input.setInputProcessor(null);
     }
 
@@ -88,7 +86,7 @@ public class LoadingScreen implements Screen {
         // 1. Малюємо фон (не через stage, а напряму)
         batch.begin();
         batch.setColor(1, 1, 1, alpha);
-        batch.draw(backgroundTexture, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        batch.draw(Ui.cover(backgroundTexture), 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         batch.end();
 
         // 2. Імітація завантаження
@@ -136,7 +134,10 @@ public class LoadingScreen implements Screen {
     }
 
     @Override
-    public void resize(int width, int height) { }
+    public void resize(int width, int height) {
+        batch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+        shapeRenderer.setProjectionMatrix(batch.getProjectionMatrix());
+    }
 
     @Override
     public void pause() { }

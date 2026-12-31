@@ -36,7 +36,6 @@ public class RestartMenu {
         this.game = game;
         stage = new Stage(new ScreenViewport());
 
-        float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
         BitmapFont font = Ui.font("medievalLightFont.fnt");
@@ -61,7 +60,7 @@ public class RestartMenu {
         titleTexture = new Texture(Gdx.files.internal("deathTitle.png"));
 
         Image titleImage = new Image(titleTexture);
-        titleImage.setSize(screenWidth*37/100, screenHeight*52/100);
+        titleImage.setSize(Ui.width()*37/100, screenHeight*52/100);
         titleImage.setPosition(
             (Gdx.graphics.getWidth() - titleImage.getWidth()) / 2f,  // Центрування по ширині
             Gdx.graphics.getHeight() - titleImage.getHeight()   // Відступ від верху
@@ -78,11 +77,11 @@ public class RestartMenu {
         TextButton exitButton = new TextButton("Exit game", style);
         TextButton mainMenuButton = new TextButton("Main menu", style);
 
-        table.add(resumeButton).width(screenWidth*22/100).height(screenHeight*12/100).padBottom(screenHeight*3/100);
+        table.add(resumeButton).width(Ui.buttonWidth()).height(Ui.buttonHeight()).padBottom(screenHeight * (Ui.isTouch() ? 2 : 3) / 100f);
         table.row();
-        table.add(mainMenuButton).width(screenWidth*22/100).height(screenHeight*12/100).padBottom(screenHeight*3/100);
+        table.add(mainMenuButton).width(Ui.buttonWidth()).height(Ui.buttonHeight()).padBottom(screenHeight * (Ui.isTouch() ? 2 : 3) / 100f);
         table.row();
-        table.add(exitButton).width(screenWidth*22/100).height(screenHeight*12/100).padBottom(screenHeight*3/100);
+        table.add(exitButton).width(Ui.buttonWidth()).height(Ui.buttonHeight()).padBottom(screenHeight * (Ui.isTouch() ? 2 : 3) / 100f);
 
         stage.addActor(table);
 

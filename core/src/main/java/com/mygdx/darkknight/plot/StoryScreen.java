@@ -45,6 +45,9 @@ public class StoryScreen {
     private boolean end = true;
     private boolean visible;
     private boolean finished = false;
+    /** Палець, що натиснув "говорити", ще на екрані: перші миті дотик не гортає діалог. */
+    private static final float TAP_DELAY = 0.25f;
+    private float shownTime = 0f;
 
     private Table endTable;
     private Label endLabel;
@@ -72,7 +75,7 @@ public class StoryScreen {
 
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("Moyenage.ttf"));
         FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        smallParam.size = Math.round(36 * Ui.scale());
+        smallParam.size = Math.round(36 * Ui.textScale());
         smallParam.characters = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.!?-—:;()[]…«»’ ";
         smallParam.magFilter = Texture.TextureFilter.Nearest;
         smallParam.minFilter = Texture.TextureFilter.Nearest;
@@ -92,11 +95,27 @@ public class StoryScreen {
         setupEndScreenUI();
     }
 
+    /** Той самий діалог на тому самому місці, але розставлений під новий розмір екрана. */
+    public StoryScreen copyForNewSize() {
+        StoryScreen copy = new StoryScreen(game, storyManager, end);
+        copy.finished = finished;
+        copy.endTable.setVisible(finished);
+        return copy;
+    }
+
+    private boolean isContinuePressed() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) return true;
+        return Ui.isTouch() && Gdx.input.justTouched() && shownTime > TAP_DELAY;
+    }
+
     private void setupEndScreenUI() {
         BitmapFont labelFont = Ui.font("medievalLightFontBiggest.fnt");
         Label.LabelStyle labelStyle = new Label.LabelStyle(labelFont, Color.WHITE);
 
         endLabel = new Label("It's time to choose your destiny. Put on the crown or smash it to pieces.", labelStyle);
+
+        endLabel.setWrap(true);
+        endLabel.setAlignment(Align.center);
 
         BitmapFont buttonFont = Ui.font("medievalLightFontBigger.fnt");
         TextButton.TextButtonStyle buttonStyle = new TextButton.TextButtonStyle();
@@ -137,9 +156,9 @@ public class StoryScreen {
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
-        endTable.add(endLabel).colspan(2).padBottom(screenHeight * 0.1f).row();
-        endTable.add(option1).width(screenWidth * 33/100).height(screenHeight * 18/100).padRight(screenWidth * 0.05f);
-        endTable.add(option2).width(screenWidth * 33/100).height(screenHeight * 18/100);
+        endTable.add(endLabel).colspan(2).width(screenWidth * 0.9f).padBottom(screenHeight * 0.1f).row();
+        endTable.add(option1).width(Ui.width() * 33/100).height(screenHeight * 18/100).padRight(screenWidth * 0.05f);
+        endTable.add(option2).width(Ui.width() * 33/100).height(screenHeight * 18/100);
         endTable.setVisible(false);
 
         stage.addActor(endTable);
@@ -163,7 +182,8 @@ public class StoryScreen {
     public void render() {
         if (!visible) return;
 
-        if (!finished && Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+        shownTime += Gdx.graphics.getDeltaTime();
+        if (!finished && isContinuePressed()) {
             if (storyManager.hasNext()) {
                 storyManager.nextScene();
             } else {
@@ -191,7 +211,7 @@ public class StoryScreen {
 
             float screenWidth = Gdx.graphics.getWidth();
             float screenHeight = Gdx.graphics.getHeight();
-            float panelHeight = screenHeight / 2f;
+            float panelHeight = screenHeight * (Ui.isTouch() ? 0.6f : 0.5f); // більшим літерам треба більше місця
 
             batch.draw(panelTexture, 0, 0, screenWidth, panelHeight);
 
@@ -201,16 +221,17 @@ public class StoryScreen {
 
                 float textX = screenWidth * 0.12f;
                 float textY = panelHeight - screenHeight * 0.14f;
-                float textUkrY = panelHeight - screenHeight * 0.26f;
                 float textWidth = screenWidth * 0.8f;
 
                 layout.setText(font, scene.getText(), font.getColor(), textWidth, Align.left, true);
                 font.draw(batch, layout, textX, textY);
 
+                float textUkrY = Math.min(panelHeight - screenHeight * 0.26f, textY - layout.height - screenHeight * 0.045f);
+
                 layout.setText(ukrFont, scene.getUkrText(), ukrFont.getColor(), textWidth, Align.left, true);
                 ukrFont.draw(batch, layout, textX, textUkrY);
 
-                layout.setText(hintFont, "Space - continue");
+                layout.setText(hintFont, Ui.isTouch() ? "Tap to continue" : "Space - continue");
                 hintFont.draw(batch, layout, screenWidth * 0.84f - layout.width, screenHeight * 0.135f);
             }
 
