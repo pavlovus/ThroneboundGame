@@ -45,7 +45,7 @@ public class AimRenderer {
         while (distance + step <= maxDistance) {
             probe.x += dx;
             probe.y += dy;
-            if (map.isCellBlocked(probe)) break;
+            if (map.isCellBlocked(probe) || !map.contains(probe)) break;
             distance += step;
             if (!hitsEnemy) hitsEnemy = overlapsEnemy(probe);
         }
