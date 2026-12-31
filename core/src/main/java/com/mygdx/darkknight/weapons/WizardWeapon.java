@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.weapons;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
@@ -19,8 +20,8 @@ public class WizardWeapon extends Weapon {
 
     public WizardWeapon(String texturePath, int damage, int width, int height, String bulletTexturePath) {
         super(texturePath, damage, width, height);
-        bulletTexture = new Texture(bulletTexturePath);
-        sound = Gdx.audio.newMusic(Gdx.files.internal("wizard.mp3"));
+        bulletTexture = Assets.texture(bulletTexturePath);
+        sound = Assets.sound("wizard.mp3");
         this.setName("Staff of wisdom");
     }
 
@@ -41,6 +42,12 @@ public class WizardWeapon extends Weapon {
         if (cooldownTime > 0)  cooldownTime -= deltaTime;
     }
 
+    // Снаряди вилітають з кінчика посоха, тож і цілимося звідти (як у MagicWeapon)
+    @Override
+    public void updateAngle(float mouseX, float mouseY, float heroX, float heroY) {
+        super.updateAngle(mouseX - 16, mouseY - 16, heroX, heroY);
+    }
+
     public void attack(Hero hero, List<Bullet> bullets, List<Enemy> enemies) {
         if (cooldownTime <= 0) {
             sound.stop();
@@ -48,10 +55,10 @@ public class WizardWeapon extends Weapon {
             float weaponAngle = getAngle();
             float gunX = hero.getCenterX() + getWidth()/2;
             float gunY = hero.getCenterY() + getHeight() /2;
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle + 7.5f, bulletTexture, "core/assets/sparkle.png", false, 8, 8, 600f, 0.5f,32f, this));
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle - 7.5f, bulletTexture, "core/assets/sparkle.png", false, 8, 8, 600f, 0.5f,32f,this));
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle + 22.5f, bulletTexture, "core/assets/sparkle.png", false, 8, 8, 600f, 0.5f,32f, this));
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle - 22.5f, bulletTexture, "core/assets/sparkle.png", false, 8, 8, 600f, 0.5f,32f, this));
+            bullets.add(new MagicBullet(gunX, gunY, weaponAngle + 7.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f, this));
+            bullets.add(new MagicBullet(gunX, gunY, weaponAngle - 7.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f,this));
+            bullets.add(new MagicBullet(gunX, gunY, weaponAngle + 22.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f, this));
+            bullets.add(new MagicBullet(gunX, gunY, weaponAngle - 22.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f, this));
             cooldownTime = cooldownDuration;
         }
     }

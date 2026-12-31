@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.weapons;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
@@ -44,10 +45,10 @@ public class MaceWeapon extends Weapon {
 
     public MaceWeapon(String texturePath, int damage, int width, int height, String animationPath, float hitSize) {
         super(texturePath, damage, width, height);
-        this.animationTexture = new Texture(animationPath);
+        this.animationTexture = Assets.texture(animationPath);
         this.hitSize = hitSize;
         this.position = new Vector2();
-        sound = Gdx.audio.newMusic(Gdx.files.internal("mace.mp3"));
+        sound = Assets.sound("mace.mp3");
         initHitAnimation();
         this.setName("???");
     }
@@ -183,8 +184,8 @@ public class MaceWeapon extends Weapon {
         // Обчислюємо bounding rectangle, що містить усі позиції анімації (з урахуванням розміру)
         float minX = Float.MAX_VALUE;
         float minY = Float.MAX_VALUE;
-        float maxX = Float.MIN_VALUE;
-        float maxY = Float.MIN_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
 
         for (Vector2 pos : hitPositionsArray) {
             minX = Math.min(minX, pos.x - halfSize);
