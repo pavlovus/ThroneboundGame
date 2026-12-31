@@ -29,6 +29,7 @@ public class Butcher extends Enemy {
     private static final float NORMAL_SPEED = 20f;
     private static final float CHARGE_SPEED = 150f;
     private static final int MINIONS_PER_SPAWN = 2;
+    private static final float MAX_CHARGE_TIME = 8f; // якщо вперся в перешкоду посеред кімнати
     private static final int CHARGE_DAMAGE = 30;
 
     private float cleaverThrowTimer = CLEAVER_THROW_COOLDOWN;
@@ -37,6 +38,7 @@ public class Butcher extends Enemy {
     private float minionSpawnTimer = MINION_SPAWN_COOLDOWN;
     private float postChargeDelayTimer = 0f; // Таймер затримки після ривка
 
+    private float chargeTime = 0f;
     private boolean isPreparingCharge = false;
     private boolean isCharging = false;
     private boolean attackedByCharge = false;
@@ -88,6 +90,7 @@ public class Butcher extends Enemy {
             if (chargePrepTimer <= 0) {
                 isPreparingCharge = false;
                 isCharging = true;
+                chargeTime = 0f;
                 attackedByCharge = false;
                 setSpeed(CHARGE_SPEED);
                 chargeTarget = hero.getCenter().cpy();
@@ -98,7 +101,8 @@ public class Butcher extends Enemy {
                 hero.takeDamage(CHARGE_DAMAGE, armorIgnore);
                 attackedByCharge = true;
             }
-            if (getX() <= roomBounds.x + 20 || getX() + getWidth() >= roomBounds.x + roomBounds.width - 20 ||
+            chargeTime += delta;
+            if (chargeTime >= MAX_CHARGE_TIME || getX() <= roomBounds.x + 20 || getX() + getWidth() >= roomBounds.x + roomBounds.width - 20 ||
                 getY() <= roomBounds.y + 20 || getY() + getHeight() >= roomBounds.y + roomBounds.height - 20) {
                 isCharging = false;
                 setSpeed(NORMAL_SPEED);
@@ -156,6 +160,11 @@ public class Butcher extends Enemy {
             float spawnY = getCenterY() + (random.nextFloat() * 2 - 1) * 50;
             spawnX = MathUtils.clamp(spawnX, roomBounds.x, roomBounds.x + roomBounds.width - 32);
             spawnY = MathUtils.clamp(spawnY, roomBounds.y, roomBounds.y + roomBounds.height - 32);
+
+            if (gameMap.isCellBlocked(new Rectangle(spawnX, spawnY, 32, 32))) {
+                spawnX = getCenterX(); // біля стіни - виходить просто з-під м'ясника
+                spawnY = getCenterY();
+            }
 
             ShortAttackEnemy minion = new ShortAttackEnemy(
                 Assets.short_1Texture, spawnX, spawnY, 32, 32, 200f, 3, 1, 1, bullets, gameMap, new ShortAttackAI(roomBounds)

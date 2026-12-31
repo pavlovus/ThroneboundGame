@@ -30,6 +30,11 @@ public class FirstBossFightLevel extends FightLevel {
     }
 
     @Override
+    public boolean isBossFight() {
+        return true;
+    }
+
+    @Override
     protected void spawnEnemies(List<Enemy> globalEnemies) {
         if (!bossSpawned) {
             // Спавн у центрі лівого верхнього квадранта
@@ -39,11 +44,11 @@ public class FirstBossFightLevel extends FightLevel {
             float bossY = roomArea.y + roomArea.height - quadrantHeight / 2 - 48;
 
             butcherBoss = new Butcher(bossX, bossY, gameMap, roomArea, bullets, currentWaveEnemies, globalEnemies);
+            butcherBoss.setUpdatesPerFrame(3);
 
             // Додаємо боса до списків
             currentWaveEnemies.add(butcherBoss);
             globalEnemies.add(butcherBoss);
-            enemiesToAdd.add(butcherBoss);
 
             bossSpawned = true;
         }

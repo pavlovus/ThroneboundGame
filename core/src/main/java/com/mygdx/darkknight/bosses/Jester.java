@@ -22,7 +22,7 @@ public class Jester extends Enemy {
         this.isTurretActive = true;
         // Спавнимо турель у тій же позиції (центрована на босі)
         this.turret = new JesterTurret(x - 67, y - 72, gameMap, roomBounds, bullets, this); // Центруємо турель відносно боса
-        enemiesToAdd.add(turret);
+        turret.setUpdatesPerFrame(3);
         currentWaveEnemies.add(turret);
         globalEnemies.add(turret);
     }

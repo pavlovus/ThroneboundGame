@@ -40,6 +40,11 @@ public class SecondBossFightLevel extends FightLevel {
     }
 
     @Override
+    public boolean isBossFight() {
+        return true;
+    }
+
+    @Override
     protected void spawnEnemies(List<Enemy> globalEnemies) {
         if (!bossSpawned) {
             // Спавн у центрі кімнати
@@ -51,7 +56,6 @@ public class SecondBossFightLevel extends FightLevel {
             // Додаємо боса до списків
             currentWaveEnemies.add(jesterBoss);
             globalEnemies.add(jesterBoss);
-            enemiesToAdd.add(jesterBoss);
 
             bossSpawned = true;
         }

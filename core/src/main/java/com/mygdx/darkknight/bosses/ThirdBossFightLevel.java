@@ -30,45 +30,8 @@ public class ThirdBossFightLevel extends FightLevel {
     }
 
     @Override
-    public void update(float deltaTime, Hero hero, List<Enemy> globalEnemies) {
-        // Синхронізуємо enemiesToAdd із globalEnemies і currentWaveEnemies
-        if (!enemiesToAdd.isEmpty()) {
-            globalEnemies.addAll(enemiesToAdd);
-            currentWaveEnemies.addAll(enemiesToAdd);
-            enemiesToAdd.clear();
-        }
-
-        // ВАЖЛИВО: викликаємо super.update() для оновлення метеоритів
-        super.update(deltaTime, hero, globalEnemies);
-
-        // Оновлюємо ворогів
-        for (Enemy enemy : currentWaveEnemies) {
-            enemy.update(hero, deltaTime);
-        }
-
-        // Оновлюємо кулі
-        for (int i = bullets.size() - 1; i >= 0; i--) {
-            Bullet bullet = bullets.get(i);
-            bullet.update(deltaTime, gameMap, globalEnemies);
-            if (bullet.shouldRemove()) {
-                bullets.remove(i);
-            }
-        }
-
-        // Перевіряємо зіткнення куль із героєм
-        for (Bullet bullet : bullets) {
-            if (bullet.isOpponent() && bullet.getBoundingRectangle().overlaps(hero.getBoundingRectangle())) {
-                Enemy owner = bullet.getEnemy();
-                int damage = owner != null ? owner.getDamage() : 10;
-                hero.takeDamage(damage, owner.getArmorIgnore());
-            }
-        }
-
-        // Check if boss is defeated but don't override the parent state machine
-        if (bossSpawned && queenBoss != null && queenBoss.isDead() && currentWaveEnemies.isEmpty()) {
-            // Let the parent class handle the proper state transition to WAITING_FOR_DOOR_OPEN -> COMPLETED
-            // The parent FightLevel will automatically transition when currentWaveEnemies is empty
-        }
+    public boolean isBossFight() {
+        return true;
     }
 
     @Override
@@ -80,11 +43,11 @@ public class ThirdBossFightLevel extends FightLevel {
             float bossY = roomArea.y + roomArea.height - halfHeight / 2 - 48; // Центр верхньої половини по Y
 
             queenBoss = new Queen(bossX, bossY, gameMap, roomArea, bullets, currentWaveEnemies, enemiesToAdd);
+            queenBoss.setUpdatesPerFrame(2);
 
             // Додаємо боса до списків
             currentWaveEnemies.add(queenBoss);
             globalEnemies.add(queenBoss);
-            enemiesToAdd.add(queenBoss);
 
             bossSpawned = true;
         }

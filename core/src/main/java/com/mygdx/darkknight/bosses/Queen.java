@@ -70,7 +70,7 @@ public class Queen extends Enemy {
 
         // Оновлюємо таймери
         bulletTimer -= delta;
-        minionTimer -= delta;
+        minionTimer -= delta / getUpdatesPerFrame(); // міньйони приходять у звичайному темпі
 
         // Стріляємо кулями
         if (bulletTimer <= 0) {
@@ -148,11 +148,18 @@ public class Queen extends Enemy {
     private void spawnMinions() {
         int minionCount = currentPhase == Phase.PHASE_1 ? 2 : currentPhase == Phase.PHASE_2 ? 3 : 4;
         for (int i = 0; i < minionCount; i++) {
-            float spawnX = roomBounds.x + MathUtils.random(roomBounds.width - 32);
-            float spawnY = roomBounds.y + MathUtils.random(roomBounds.height - 32);
+            float spawnX, spawnY;
+            int attempts = 0;
+            do { // не в стіні, інакше міньйона не дістати і кімната не відкриється
+                spawnX = roomBounds.x + MathUtils.random(roomBounds.width - 32);
+                spawnY = roomBounds.y + MathUtils.random(roomBounds.height - 32);
+            } while (gameMap.isCellBlocked(new Rectangle(spawnX, spawnY, 32, 32)) && ++attempts < 50);
+            if (attempts >= 50) continue;
             LongAttackEnemy minion = new LongAttackEnemy(
                 Assets.long_3Texture, spawnX, spawnY, 32, 32, 70f, 3, 1, 1.5f, Assets.queenBulletTexture, bullets, gameMap, new LongAttackAI(roomBounds)
             );
+            minion.setUpdatesPerFrame(3);
+            currentWaveEnemies.add(minion);
             enemiesToAdd.add(minion);
         }
     }
