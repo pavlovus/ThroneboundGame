@@ -66,7 +66,8 @@ public final class Ui {
     }
 
     public static float safeTop() {
-        return Gdx.graphics.getSafeInsetTop();
+        // Кути телефонів заокруглені, тож панелі не притискаємо впритул
+        return Gdx.graphics.getSafeInsetTop() + (isTouch() ? 14 * hudScale() : 0);
     }
 
     public static float safeBottom() {
@@ -100,10 +101,13 @@ public final class Ui {
         return font;
     }
 
+    /** Android готує звук у фоні, тож вантажимо його ще до першого натискання. */
+    static void load() {
+        clickSound = Gdx.audio.newSound(Gdx.files.internal("startButtonSound.mp3"));
+    }
+
     public static void playClick() {
-        if (clickSound == null) {
-            clickSound = Gdx.audio.newSound(Gdx.files.internal("startButtonSound.mp3"));
-        }
+        if (clickSound == null) load();
         clickSound.play();
     }
 

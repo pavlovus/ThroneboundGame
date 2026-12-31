@@ -10,6 +10,7 @@ public class MainGame extends Game {
     @Override
     public void create() {
         Gdx.input.setCatchKey(Input.Keys.BACK, true); // "назад" - це пауза, а не вихід
+        Ui.load();
         setScreen(new StartMenu());
     }
 
