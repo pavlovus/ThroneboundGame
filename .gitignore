@@ -144,6 +144,9 @@ www-test/
 nbactions.xml
 nb-configuration.xml
 
+## Android signing key:
+/keystore/
+
 ## OS-Specific:
 .DS_Store
 Thumbs.db
