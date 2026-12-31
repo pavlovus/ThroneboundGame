@@ -1,7 +1,6 @@
 package com.mygdx.darkknight;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.*;
@@ -15,6 +14,9 @@ import com.badlogic.gdx.math.Vector3;
 import com.mygdx.darkknight.bosses.FirstBossFightLevel;
 import com.mygdx.darkknight.bosses.SecondBossFightLevel;
 import com.mygdx.darkknight.bosses.ThirdBossFightLevel;
+import com.mygdx.darkknight.controls.KeyboardMouseControls;
+import com.mygdx.darkknight.controls.PlayerControls;
+import com.mygdx.darkknight.controls.TouchControls;
 import com.mygdx.darkknight.effects.*;
 import com.mygdx.darkknight.enemies.Enemy;
 import com.mygdx.darkknight.levels.*;
@@ -26,6 +28,8 @@ import com.mygdx.darkknight.plot.StoryManager;
 import com.mygdx.darkknight.plot.StoryScreen;
 import com.mygdx.darkknight.weapons.*;
 
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -33,15 +37,19 @@ import java.util.List;
 import java.util.Map;
 
 public class TbGame implements Screen {
-    private static final float BAR_WIDTH = Gdx.graphics.getWidth() * 8/100f;
-    private static final float BAR_HEIGHT = Gdx.graphics.getHeight() * 3/100f;
-    private static final float BAR_MARGIN = Gdx.graphics.getHeight() * 2/100f;
-    private final float EFFECT_ICON_WIDTH = Gdx.graphics.getHeight() * 4/100f;
-    private final float EFFECT_ICON_HEIGHT = Gdx.graphics.getHeight() * 4/100f;
-    private final float EFFECT_PADDING = Gdx.graphics.getWidth() / 100f;
+    /** На сенсорному екрані панелі трохи більші: їх читають з маленького дисплея, а зброю вибирають пальцем. */
+    private static final float TOUCH_HUD = 1.25f;
+    /** Умовний екран 16:9, від якого панелі беруть розміри, і краї, до яких вони притиснуті. */
+    private float hudWidth, hudHeight, hudLeft, hudRight, hudTop;
+    private float barWidth, barHeight, barMargin;
+    private float effectIconSize, effectPadding;
     private final float EFFECT_ANIM_DURATION = 0.3f;
-    private float mouseX;
-    private float mouseY;
+    private PlayerControls controls;
+    private TouchControls touch; // те саме, що controls, або null на комп'ютері
+    private AimRenderer aimRenderer;
+    private boolean facingLeft = false;
+    private int lastHealth;
+    private float vibrationPause = 0f;
     private GameMap gameMap;
     private OrthographicCamera camera;
     private PauseMenu pauseMenu;
@@ -84,13 +92,15 @@ public class TbGame implements Screen {
 
     private List<Rectangle> weaponIconBounds = new ArrayList<>();
     private Music backgroundMusic;
-    private Music chooseSound;
-    private Music spellSound;
-    private Music chestSound;
+    private Sfx chooseSound;
+    private Sfx spellSound;
+    private Sfx chestSound;
     private boolean musicPlaying = false;
 
     /** Скільки світу видно по вертикалі: однаково на будь-якому моніторі (на 1080p - як і було). */
     private static final float WORLD_VIEW_HEIGHT = 540f;
+    /** На телефоні трохи ближче, інакше герой завбільшки з мураху. Ушир видно не менше, ніж на моніторі. */
+    private static final float TOUCH_VIEW_HEIGHT = 480f;
     /** Довші кадри (підвантаження, згорнуте вікно) обрізаємо, щоб ніхто не проскочив крізь стіну. */
     private static final float MAX_DELTA = 1 / 20f;
     /** Кулі рухаються двома кроками за кадр: на цій швидкості збалансована вся гра. */
@@ -99,6 +109,8 @@ public class TbGame implements Screen {
     private static final Rectangle FIRST_PORTAL = new Rectangle(4300, 4520, 200, 120);
     private static final Rectangle SECOND_PORTAL = new Rectangle(5800, 9620, 250, 120);
     private static final float HINT_DURATION = 12f;
+    private static final String TOUCH_HINT =
+        "Left stick - move    Right stick - drag, aim, release. Tap - quick attack, hold - keep attacking";
     private static final String CONTROLS_HINT =
         "WASD - move    Mouse - aim and attack    1-6 - weapons    F G H - spells    Enter - interact    Esc - pause";
     private float hintTimer = HINT_DURATION;
@@ -106,6 +118,11 @@ public class TbGame implements Screen {
     private static final float CHECKPOINT_NOTICE_DURATION = 4f;
     private float checkpointNoticeTimer = 0f;
     private Checkpoint checkpoint; // null, поки в цьому проходженні не переможено жодного боса
+    private Checkpoint loaded;     // з чого продовжуємо: чекпоінт або місце, де вийшли з гри
+    private Checkpoint safeState;  // останній спокійний момент: на нього повернемось, якщо зараз вийти
+    private float safeStateTimer = 0f;
+    private static final float SAFE_STATE_INTERVAL = 0.5f;
+    private long run; // відрізняє це проходження від інших збережених
     private Weapon[] chestWeapons; // початковий вміст скринь за їхнім номером
     private Effect[] chestEffects;
 
@@ -114,9 +131,11 @@ public class TbGame implements Screen {
         this(null);
     }
 
-    /** Продовження з чекпоінта; null - нова гра. */
-    public TbGame(Checkpoint checkpoint) {
-        this.checkpoint = checkpoint;
+    /** Продовження зі збереження; null - нова гра. */
+    public TbGame(Checkpoint saved) {
+        loaded = saved;
+        checkpoint = saved != null && saved.suspended ? saved.respawn : saved;
+        run = saved != null ? saved.run : 0;
     }
 
     @Override
@@ -128,21 +147,21 @@ public class TbGame implements Screen {
         restartMenu = new RestartMenu(this);
         gameMap = new GameMap("FirstMap.tmx");
         camera = new OrthographicCamera();
-        camera.setToOrtho(false, WORLD_VIEW_HEIGHT * Gdx.graphics.getWidth() / Gdx.graphics.getHeight(), WORLD_VIEW_HEIGHT);    //  Контролюємо стиснення камери
+        if (Ui.isTouch()) {
+            touch = new TouchControls();
+            controls = touch;
+        } else {
+            controls = new KeyboardMouseControls();
+        }
 
         batch = new SpriteBatch();
         uiBatch = new SpriteBatch();
-        width = Gdx.graphics.getWidth();
-        height = Gdx.graphics.getHeight();
-
-        font = Ui.font("medievalLightFont2.fnt");
-        font.setColor(Color.WHITE);
-        countFont = Ui.font("medievalLightFont1.fnt");
         layout = new GlyphLayout();
+        updateScreenSize();
 
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("pixelText.otf"));
         FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        smallParam.size = 10;
+        smallParam.size = Ui.isTouch() ? 14 : 10;
         smallFont = generator.generateFont(smallParam);
         generator.dispose();
 
@@ -158,7 +177,7 @@ public class TbGame implements Screen {
 
         bullets = new ArrayList<>();
         enemies = new ArrayList<>();
-
+        aimRenderer = new AimRenderer(shapeRenderer, gameMap, enemies);
 
         Weapon bow = new BowWeapon("sprites/bowEpic.png", 1, 32, 64, "sprites/arrowEpic.png");
         Weapon sword = new SwordWeapon("sprites/swordEpic.png", 3, 32, 32);
@@ -267,13 +286,15 @@ public class TbGame implements Screen {
         characters.add(crownCharacter);
 
         rememberChestContents();
-        if (checkpoint != null) restore(checkpoint);
+        if (run == 0) run = System.currentTimeMillis();
+        if (loaded != null) restore(loaded);
+        lastHealth = hero.getHealth();
 
         // Завантаження музики
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("gameSound.mp3"));
-        chooseSound = Gdx.audio.newMusic(Gdx.files.internal("chooseWeapon.mp3"));
-        spellSound = Gdx.audio.newMusic(Gdx.files.internal("spell.mp3"));
-        chestSound = Gdx.audio.newMusic(Gdx.files.internal("chest1.mp3"));
+        chooseSound = Assets.sound("chooseWeapon.mp3");
+        spellSound = Assets.sound("spell.mp3");
+        chestSound = Assets.sound("chest1.mp3");
         backgroundMusic.setLooping(true); // повторювати без кінця
         backgroundMusic.play();
     }
@@ -282,19 +303,19 @@ public class TbGame implements Screen {
     public void render(float delta) {
         delta = Math.min(delta, MAX_DELTA);
         weapon = hero.getCurrentWeapon();
-        // Перевірка на паузу під час гри (натискання ESC)
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE) && !gameOver && !plotActive) {
+        boolean pausePressed = controls.isPausePressed();
+        if (pausePressed && !gameOver && !plotActive) {
             isPaused = !isPaused;
             if (isPaused) {
                 pauseMenu.show();
             } else {
                 pauseMenu.hide();
-                Gdx.input.setInputProcessor(null); // Повернути обробку вводу у TbGame
             }
         }
 
         if (hero.isDead() && !gameOver) {
             gameOver = true;
+            Checkpoint.clearSuspended();
             backgroundMusic.stop();
             restartMenu.show();
         }
@@ -302,14 +323,11 @@ public class TbGame implements Screen {
 
         if (!isPaused && !gameOver && !plotActive) {
             // Обробка вводу, оновлення логіки лише коли гра не на паузі
+            if (touch != null && Gdx.input.getInputProcessor() != touch) {
+                touch.reset();
+                Gdx.input.setInputProcessor(touch);
+            }
             handleInput(delta);
-            Vector3 mousePos = new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0);
-            camera.unproject(mousePos); // Конвертуємо координати в систему камери
-
-            mouseX = mousePos.x;
-            mouseY = mousePos.y;
-
-            weapon.updateAngle(mouseX, mouseY, hero.getCenterX(), hero.getCenterY());
             hero.updateEffects(delta);
 
             enemiesToAdd.clear();
@@ -327,7 +345,6 @@ public class TbGame implements Screen {
                 updateBullets(delta);
             }
             removeDeadEnemies();
-            handleWeaponNumberInput();
 
             boolean bossDefeated = false;
             for (FightLevel level : fightLevels) {
@@ -342,10 +359,13 @@ public class TbGame implements Screen {
             hintTimer -= delta;
             checkpointNoticeTimer -= delta;
             if (bossDefeated && !hero.isDead()) saveCheckpoint();
+            rememberSafeState(delta);
+            vibrateOnDamage(delta);
         }
 
         // Оновлюємо камеру, щоб слідувала за героєм
-        float lerp = 2.3f * delta; // коефіцієнт згладжування (можна 2–5)
+        // На телефоні кути закривають пальці, тож камера тримає героя ближче до центру
+        float lerp = (touch != null ? 4.5f : 2.3f) * delta;
         Vector3 position = camera.position;
 
         position.x += (hero.getCenterX() - position.x) * lerp;
@@ -371,16 +391,16 @@ public class TbGame implements Screen {
                 chest.draw(batch);
             }
         }
+        if (touch != null && !gameOver && !plotActive) {
+            batch.end();
+            renderAim();
+            batch.begin();
+        }
         if(!gameOver){
             inventory.renderWeapons(batch);
             inventory.renderEffects(batch);
-            if (hero.getCenterX() + weapon.getWidth() / 2f < mouseX) {
-                hero.draw(batch, false);
-                weapon.draw(batch, hero.getCenterX(), hero.getCenterY(), false);
-            } else {
-                hero.draw(batch, true);
-                weapon.draw(batch, hero.getCenterX(), hero.getCenterY(), true);
-            }
+            hero.draw(batch, facingLeft);
+            weapon.draw(batch, hero.getCenterX(), hero.getCenterY(), facingLeft);
             for (Bullet b : bullets) {
                 b.render(batch);
             }
@@ -399,10 +419,12 @@ public class TbGame implements Screen {
         // Update chests state
         inventory.showChest(chests);
         if (!isPaused && !gameOver && !plotActive) {
-            updateChests();
-            updateCharacters();
+            updateInteractions();
         }
 
+        if (touch != null && !isPaused && !gameOver && !plotActive) {
+            touch.render(uiBatch, font, countFont, weapon.getCooldown(), MathUtils.clamp(hintTimer, 0, 1));
+        }
         if (isPaused) {
             pauseMenu.render();
         }
@@ -440,18 +462,109 @@ public class TbGame implements Screen {
             hero.setHealth(100);
         }
         fader.update(delta);
+        shapeRenderer.setProjectionMatrix(uiBatch.getProjectionMatrix());
         fader.render(shapeRenderer);
     }
 
+    /** Рахує все, що залежить від розміру екрана. */
+    private void updateScreenSize() {
+        width = Gdx.graphics.getWidth();
+        height = Gdx.graphics.getHeight();
+        float viewHeight = Ui.isTouch() ? TOUCH_VIEW_HEIGHT : WORLD_VIEW_HEIGHT;
+        Vector3 position = new Vector3(camera.position);
+        camera.setToOrtho(false, viewHeight * width / height, viewHeight);
+        camera.position.set(position);
+        camera.update();
+        uiBatch.getProjectionMatrix().setToOrtho2D(0, 0, width, height);
+
+        float hud = Ui.isTouch() ? Ui.hudScale() / Ui.scale() * TOUCH_HUD : 1f;
+        hudWidth = Ui.width() * hud;
+        hudHeight = height * hud;
+        hudLeft = Ui.safeLeft();
+        hudRight = width - Ui.safeRight();
+        hudTop = height - Ui.safeTop();
+        barWidth = hudWidth * 8/100f;
+        barHeight = hudHeight * 3/100f;
+        barMargin = hudHeight * 2/100f;
+        effectIconSize = hudHeight * 4/100f;
+        effectPadding = hudWidth / 100f;
+
+        if (font != null) font.dispose();
+        if (countFont != null) countFont.dispose();
+        font = Ui.font("medievalLightFont2.fnt", Ui.scale() * hud);
+        font.setColor(Color.WHITE);
+        countFont = Ui.font("medievalLightFont1.fnt", Ui.scale() * hud);
+        if (touch != null) touch.layout();
+    }
+
+    /** Траєкторія удару на підлозі, під героєм і ворогами. */
+    private void renderAim() {
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapeRenderer.setProjectionMatrix(camera.combined);
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        if (touch.isAiming()) {
+            if (!weapon.isAttacking()) weapon.drawAim(aimRenderer, hero);
+        } else {
+            Enemy target = findAutoTarget();
+            if (target != null) aimRenderer.targetRing(target);
+        }
+        shapeRenderer.end();
+    }
+
+    /** Найближчий ворог, якого видно на екрані й не затуляє стіна. */
+    private Enemy findAutoTarget() {
+        Enemy nearest = null;
+        float best = Float.MAX_VALUE;
+        for (Enemy e : enemies) {
+            if (e.isDead() || Math.abs(e.getCenterX() - camera.position.x) > camera.viewportWidth / 2f
+                || Math.abs(e.getCenterY() - camera.position.y) > camera.viewportHeight / 2f) continue;
+            float distance = e.distanceTo(hero);
+            if (distance < best && gameMap.hasLineOfSight(hero.getCenter(), e.getCenter())) {
+                nearest = e;
+                best = distance;
+            }
+        }
+        return nearest;
+    }
+
+    private final PlayerControls.AimAssist aimAssist = new PlayerControls.AimAssist() {
+        @Override
+        public Vector2 getHeroCenter() {
+            return hero.getCenter();
+        }
+
+        @Override
+        public Vector2 toWorld(float screenX, float screenY) {
+            Vector3 point = camera.unproject(new Vector3(screenX, screenY, 0));
+            return new Vector2(point.x, point.y);
+        }
+
+        @Override
+        public Vector2 findTarget() {
+            Enemy target = findAutoTarget();
+            return target == null ? null : target.getCenter();
+        }
+    };
+
+    private void vibrateOnDamage(float delta) {
+        vibrationPause -= delta;
+        if (touch != null && hero.getHealth() < lastHealth && vibrationPause <= 0) {
+            Gdx.input.vibrate(35);
+            vibrationPause = 0.25f;
+        }
+        lastHealth = hero.getHealth();
+    }
+
     private void renderUI(float delta) {
-        float barX = width*3/200f;
-        float barY = height - height*18/100f;
+        float barX = hudLeft + hudWidth*3/200f;
+        float barY = hudTop - hudHeight*18/100f;
 
         // Малюємо фон бару + іконки
         uiBatch.begin();
-        uiBatch.draw(barBackgroundTexture, barX, barY, width*15/100f, height*18/100f);
-        uiBatch.draw(heartTexture, barX + width*2/100f, barY + height*10/100f, height*4/100f, height*4/100f);
-        uiBatch.draw(shieldTexture, barX + width*2/100f, barY + height*9/200f, height*4/100f, height*4/100f);
+        uiBatch.draw(barBackgroundTexture, barX, barY, hudWidth*15/100f, hudHeight*18/100f);
+        uiBatch.draw(heartTexture, barX + hudWidth*2/100f, barY + hudHeight*10/100f, hudHeight*4/100f, hudHeight*4/100f);
+        uiBatch.draw(shieldTexture, barX + hudWidth*2/100f, barY + hudHeight*9/200f, hudHeight*4/100f, hudHeight*4/100f);
         uiBatch.end();
         // Малюємо бари здоров’я / броні через ShapeRenderer
         drawHeroBars();
@@ -479,8 +592,9 @@ public class TbGame implements Screen {
         }
     }
 
-    private void saveCheckpoint() {
+    private Checkpoint captureState() {
         Checkpoint c = new Checkpoint();
+        c.run = run;
         c.heroX = hero.getX();
         c.heroY = hero.getY();
         c.maxArmor = hero.getMaxArmor();
@@ -499,9 +613,31 @@ public class TbGame implements Screen {
         c.weaponChests = chestIndices(hero.getWeapons(), chestWeapons);
         c.spellChests = chestIndices(hero.getSpells(), chestEffects);
 
-        checkpoint = c;
-        c.save();
+        return c;
+    }
+
+    private void saveCheckpoint() {
+        checkpoint = captureState();
+        checkpoint.save();
+        safeState = null; // усе, що було до боса, вже застаріло
         checkpointNoticeTimer = CHECKPOINT_NOTICE_DURATION;
+    }
+
+    /** Поза боєм двічі на секунду запам'ятовує стан: посеред бою зберегтися не можна. */
+    private void rememberSafeState(float delta) {
+        safeStateTimer -= delta;
+        if (safeStateTimer > 0 || gameMap.isDoorsClosed() || hero.isDead()) return;
+        safeStateTimer = SAFE_STATE_INTERVAL;
+        safeState = captureState();
+        safeState.suspended = true;
+        safeState.health = hero.getHealth();
+        safeState.armor = hero.getArmor();
+        safeState.respawn = checkpoint;
+    }
+
+    private void saveSuspended() {
+        if (gameOver || hero == null || hero.isDead() || safeState == null) return;
+        safeState.saveSuspended();
     }
 
     private static int[] chestIndices(List<?> items, Object[] chestContents) {
@@ -533,7 +669,8 @@ public class TbGame implements Screen {
             hero.setCurrentWeapon(hero.getWeapons().get(selectedWeaponIndex));
         }
         hero.setMaxArmor(c.maxArmor);
-        hero.setArmor(c.maxArmor);
+        hero.setArmor(c.suspended ? c.armor : c.maxArmor);
+        if (c.suspended) hero.setHealth(c.health);
         hero.setLocation(c.heroX, c.heroY);
         centerCameraOnHero();
     }
@@ -561,9 +698,10 @@ public class TbGame implements Screen {
     /** Підказка з керуванням: перші секунди гри та завжди на паузі. */
     private void renderControlsHint() {
         if ((hintTimer <= 0 && !isPaused) || gameOver || plotActive) return;
+        if (touch != null && !isPaused) return; // під час гри підказки намальовані біля самих стіків
         float alpha = isPaused ? 1f : Math.min(1f, hintTimer);
         font.setColor(1, 1, 1, alpha);
-        layout.setText(font, CONTROLS_HINT);
+        layout.setText(font, touch != null ? TOUCH_HINT : CONTROLS_HINT);
         uiBatch.begin();
         font.draw(uiBatch, layout, (width - layout.width) / 2f, height * 6 / 100f);
         uiBatch.end();
@@ -572,9 +710,9 @@ public class TbGame implements Screen {
 
     private void renderHeroEffects() {
         List<Effect> effects = hero.getActiveEffects();
-        float startX = width*17/100f;
-        float startY = height - height*7/100f;
-        float size = width*4/100f;
+        float startX = hudLeft + hudWidth*17/100f;
+        float startY = hudTop - hudHeight*7/100f;
+        float size = hudWidth*4/100f;
         float padding = width/200f;
 
         uiBatch.begin();
@@ -599,26 +737,26 @@ public class TbGame implements Screen {
     }
 
     private void drawHeroBarText() {
-        float barX = width*6/100f;
-        float barY = height - height*8/100f;
+        float barX = hudLeft + hudWidth*6/100f;
+        float barY = hudTop - hudHeight*8/100f;
 
         String hpText = hero.getHealth() + " / " + hero.getMaxHealth();
         layout.setText(font, hpText);
-        float hpTextX = barX + (BAR_WIDTH - layout.width) / 2f;
-        float hpTextY = barY + BAR_HEIGHT / 2f + layout.height / 2f;
+        float hpTextX = barX + (barWidth - layout.width) / 2f;
+        float hpTextY = barY + barHeight / 2f + layout.height / 2f;
         font.draw(uiBatch, layout, hpTextX, hpTextY);
 
-        float armorY = barY - BAR_HEIGHT - BAR_MARGIN;
+        float armorY = barY - barHeight - barMargin;
         String armorText = hero.getArmor() + " / " + hero.getMaxArmor();
         layout.setText(font, armorText);
-        float armorTextX = barX + (BAR_WIDTH - layout.width) / 2f;
-        float armorTextY = armorY + BAR_HEIGHT / 2f + layout.height / 2f;
+        float armorTextX = barX + (barWidth - layout.width) / 2f;
+        float armorTextY = armorY + barHeight / 2f + layout.height / 2f;
         font.draw(uiBatch, layout, armorTextX, armorTextY);
     }
 
     private void drawHeroBars() {
-        float barX = width*6/100f;
-        float barY = height - height*8/100f;
+        float barX = hudLeft + hudWidth*6/100f;
+        float barY = hudTop - hudHeight*8/100f;
 
         float healthPercentage = (float) hero.getHealth() / hero.getMaxHealth();
         float armorPercentage = (float) hero.getArmor() / hero.getMaxArmor();
@@ -628,16 +766,16 @@ public class TbGame implements Screen {
 
         // Здоров'я
         shapeRenderer.setColor(0.1f, 0.02f, 0.02f, 1);
-        shapeRenderer.rect(barX, barY, BAR_WIDTH, BAR_HEIGHT);
+        shapeRenderer.rect(barX, barY, barWidth, barHeight);
         shapeRenderer.setColor(0.4f, 0.05f, 0.05f, 1);
-        shapeRenderer.rect(barX, barY, BAR_WIDTH * healthPercentage, BAR_HEIGHT);
+        shapeRenderer.rect(barX, barY, barWidth * healthPercentage, barHeight);
 
         // Броня
-        float armorY = barY - BAR_HEIGHT - BAR_MARGIN;
+        float armorY = barY - barHeight - barMargin;
         shapeRenderer.setColor(0.05f, 0.05f, 0.1f, 1);
-        shapeRenderer.rect(barX, armorY, BAR_WIDTH, BAR_HEIGHT);
+        shapeRenderer.rect(barX, armorY, barWidth, barHeight);
         shapeRenderer.setColor(0.15f, 0.25f, 0.4f, 1);
-        shapeRenderer.rect(barX, armorY, BAR_WIDTH * armorPercentage, BAR_HEIGHT);
+        shapeRenderer.rect(barX, armorY, barWidth * armorPercentage, barHeight);
 
         shapeRenderer.end();
     }
@@ -645,15 +783,16 @@ public class TbGame implements Screen {
     private void renderWeaponIcons(float delta) {
         List<Weapon> weapons = hero.getWeapons();
 
-        float iconSize = height*4/100f;
-        float frameWidth = iconSize + width*2/100f;
-        float frameHeight = iconSize + height*8/100f;
-        float padding = height*3/200f;
+        float iconSize = hudHeight*4/100f;
+        float frameWidth = iconSize + hudWidth*2/100f;
+        float frameHeight = iconSize + hudHeight*8/100f;
+        float padding = hudHeight*3/200f;
         int count = weapons.size();
         float totalWidth = count * frameWidth + (count - 1) * padding;
 
-        float startX = width - totalWidth - width*3/200f;
-        float startY = height - frameHeight - height*5/200f;
+        float right = touch != null ? hudRight - 130 * Ui.hudScale() : hudRight; // у кутку - кнопка паузи
+        float startX = right - totalWidth - hudWidth*3/200f;
+        float startY = hudTop - frameHeight - hudHeight*5/200f;
 
         // Оновлюємо таймер
         if (animationTimer > 0f) {
@@ -684,20 +823,21 @@ public class TbGame implements Screen {
             float offsetY = (scaledHeight - frameHeight) / 2f;
 
             // Малюємо рамку
-            uiBatch.draw(frameTexture, x - offsetX, y - offsetY - 5, scaledWidth, scaledHeight);
+            uiBatch.draw(frameTexture, x - offsetX, y - offsetY - hudHeight * 5/1080f, scaledWidth, scaledHeight);
 
             // Іконка — всередині рамки
             float iconX = x + (frameWidth - iconSize) / 2f;
-            float iconY = y + (frameHeight - iconSize) / 2f - 5f;
+            float iconY = y + (frameHeight - iconSize) / 2f - hudHeight * 5/1080f;
             uiBatch.draw(w.getTexture(), iconX, iconY, iconSize, iconSize);
 
             // Цифра
             font.setColor(Color.WHITE);
-            font.draw(uiBatch, String.valueOf(i + 1), x + 16 * Ui.scale(), y + frameHeight - 40 * Ui.scale());
+            font.draw(uiBatch, String.valueOf(i + 1), x + hudHeight * 16/1080f, y + frameHeight - hudHeight * 40/1080f);
 
             weaponIconBounds.add(new Rectangle(x, y, frameWidth, frameHeight));
         }
         uiBatch.end();
+        if (touch != null) touch.setWeaponSlots(weaponIconBounds);
     }
 
     private void renderEffectIcons(float delta) {
@@ -714,9 +854,17 @@ public class TbGame implements Screen {
             }
         }
 
-        float startX = width*3/200f;
-        float barY = height - height*15/200f - 2 * BAR_HEIGHT - BAR_MARGIN;
-        float startY = barY - height*5/100f - EFFECT_ICON_HEIGHT;
+        if (touch != null) { // на телефоні зілля - кнопки під великим пальцем
+            for (Map.Entry<Character, List<Effect>> entry : categorized.entrySet()) {
+                List<Effect> effects = entry.getValue();
+                touch.setSpell(entry.getKey(), effects.isEmpty() ? null : effects.get(0).getTexture(), effects.size());
+            }
+            return;
+        }
+
+        float startX = hudLeft + hudWidth*3/200f;
+        float barY = hudTop - hudHeight*15/200f - 2 * barHeight - barMargin;
+        float startY = barY - hudHeight*5/100f - effectIconSize;
 
         uiBatch.begin();
         int index = 0;
@@ -727,7 +875,7 @@ public class TbGame implements Screen {
                 continue;
             }
 
-            float x = startX + index * (EFFECT_ICON_WIDTH + EFFECT_PADDING + width*7/1000f) + width*18/1000f;
+            float x = startX + index * (effectIconSize + effectPadding + hudWidth*7/1000f) + hudWidth*18/1000f;
             float y = startY;
 
             // Анімація
@@ -744,14 +892,14 @@ public class TbGame implements Screen {
                 }
             }
 
-            float scaledWidth = EFFECT_ICON_WIDTH * scale;
-            float scaledHeight = EFFECT_ICON_HEIGHT * scale;
-            float offsetX = (scaledWidth - EFFECT_ICON_WIDTH) / 2f;
-            float offsetY = (scaledHeight - EFFECT_ICON_HEIGHT) / 2f;
+            float scaledWidth = effectIconSize * scale;
+            float scaledHeight = effectIconSize * scale;
+            float offsetX = (scaledWidth - effectIconSize) / 2f;
+            float offsetY = (scaledHeight - effectIconSize) / 2f;
 
             // Фон
             if (effectBackgroundTexture != null)
-                uiBatch.draw(effectBackgroundTexture, x - offsetX - width*7/1000f, y - offsetY - height*2/100f, scaledWidth * 1.8f, scaledHeight * 1.8f);
+                uiBatch.draw(effectBackgroundTexture, x - offsetX - hudWidth*7/1000f, y - offsetY - hudHeight*2/100f, scaledWidth * 1.8f, scaledHeight * 1.8f);
 
             // Іконка ефекту
             Texture iconTexture = effects.get(0).getTexture();
@@ -759,28 +907,27 @@ public class TbGame implements Screen {
 
             // Літера клавіші
             font.setColor(Color.WHITE);
-            font.draw(uiBatch, String.valueOf(key), x + width*7/1000f, y - height*13/1000f);
+            font.draw(uiBatch, String.valueOf(key), x + hudWidth*7/1000f, y - hudHeight*13/1000f);
 
             // Кількість ефектів
             countFont.setColor(Color.YELLOW);
-            countFont.draw(uiBatch, String.valueOf(effects.size()), x + EFFECT_ICON_WIDTH - width*4/1000f, y + height*18/1000f);
+            countFont.draw(uiBatch, String.valueOf(effects.size()), x + effectIconSize - hudWidth*4/1000f, y + hudHeight*18/1000f);
 
             index++;
         }
         uiBatch.end();
+    }
 
-        if (isPaused || gameOver || plotActive) return;
-
-        // Обробка натискання
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
-            activateEffect(categorized.get('F'), hero);
-            effectAnimationTimers.put('F', EFFECT_ANIM_DURATION);
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
-            activateEffect(categorized.get('G'), hero);
-            effectAnimationTimers.put('G', EFFECT_ANIM_DURATION);
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
-            activateEffect(categorized.get('H'), hero);
-            effectAnimationTimers.put('H', EFFECT_ANIM_DURATION);
+    /** Випиває одне зілля: F - регенерація, G - сила, H - швидкість. */
+    private void useSpell(char key) {
+        for (Effect effect : hero.getSpells()) {
+            if (categorizeEffect(effect) != key) continue;
+            spellSound.stop();
+            spellSound.play();
+            hero.addEffect(effect);     // Додаємо у список активних
+            hero.consumeEffect(effect); // Видаляємо з запасу
+            effectAnimationTimers.put(key, EFFECT_ANIM_DURATION);
+            return;
         }
     }
 
@@ -791,115 +938,76 @@ public class TbGame implements Screen {
         return 'H';
     }
 
-    private void activateEffect(List<Effect> effects, Hero hero) {
-        if (effects != null && !effects.isEmpty()) {
-            spellSound.stop();
-            spellSound.play();
-            Effect toApply = effects.get(0);
-            hero.addEffect(toApply);     // Додаємо у список активних
-            hero.consumeEffect(toApply); // Видаляємо з запасу
-        }
-    }
-
-    public void updateChests() {
-        boolean justOpenedChest = false;
-
+    /** Скриня, її вміст чи співрозмовник поруч: напис над ними і кнопка, що з ними робити. */
+    private void updateInteractions() {
+        Chest closed = null, content = null;
         for (Chest chest : chests) {
-            if (!chest.isOpened() && inventory.isPlayerNearChest(hero, chest)) {
-                float textX = chest.getX() * 32 + chest.getWidth() / 2f + 9;
-                float textY = chest.getY() * 32 + chest.getHeight() + 10 - 32;
-                String label = "Enter to open";
-                layout.setText(smallFont, label);
-                batch.begin();
-                smallFont.draw(batch, layout, textX - layout.width / 2f, textY);
-                batch.end();
-
-                if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-                    chestSound.play();
-                    inventory.openChest(chest);
-                    justOpenedChest = true;
-                    break;
-                }
+            if (!chest.isOpened()) {
+                if (closed == null && inventory.isPlayerNearChest(hero, chest)) closed = chest;
+            } else if (content == null && (chest.getWeapon() != null || chest.getEffect() != null)
+                && inventory.isPlayerNearContent(hero, chest)) {
+                content = chest;
             }
         }
-
-        if (!justOpenedChest) {
-            for (Chest chest : chests) {
-                if (chest.isOpened() && chest.getWeapon() != null && inventory.isPlayerNearContent(hero, chest)) {
-                    String message = chest.getWeapon().getName();
-                    layout.setText(smallFont, message);
-                    float textWidth = layout.width;
-                    float centeredX = chest.getX() * 32 + 32 / 2f - textWidth / 2f;
-                    batch.begin();
-                    smallFont.draw(batch, layout, centeredX, chest.getY() * 32 - 96 + 9 + 20);
-                    batch.end();
-
-                    if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-                        hero.addWeapon(chest.getWeapon());
-                        chest.setWeapon(null);
-                        break;
-                    }
-                }
-
-                if (chest.isOpened() && chest.getEffect() != null && inventory.isPlayerNearContent(hero, chest)) {
-                    String message = chest.getEffect().getName();
-                    layout.setText(smallFont, message);
-                    float textWidth = layout.width;
-                    float centeredX = chest.getX() * 32 + 32 / 2f - textWidth / 2f;
-                    batch.begin();
-                    smallFont.draw(batch, layout, centeredX, chest.getY() * 32 - 96 + 9 + 20);
-                    batch.end();
-
-                    if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-                        hero.addSpell(chest.getEffect());
-                        chest.setEffect(null);
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void updateCharacters() {
+        PlotCharacter speaker = null;
         for (PlotCharacter character : characters) {
             if (!character.isTalked() && character.isPlayerNearCharacter(hero)) {
-                float textX = character.getX() * 32 + 32/ 2f;
-                float textY = character.getY() * 32 + 15;
-                String label = "Enter to talk";
-                layout.setText(smallFont, label);
-                batch.begin();
-                smallFont.draw(batch, layout, textX - layout.width / 2f, textY);
-                batch.end();
-                if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-                    plotActive = !plotActive;
-                    if (plotActive) {
-                        if(character.isEnd()){
-                            storyScreen = new StoryScreen(this, character.getScene(), true);
-                        } else{
-                            storyScreen = new StoryScreen(this, character.getScene());
-                        }
-                        storyScreen.show();
-                    }
-                    character.setTalked(true);
-                    break;
-                }
+                speaker = character;
+                break;
             }
+        }
+
+        String button = null;
+        if (closed != null) {
+            button = "Open";
+            drawWorldLabel(touch != null ? "Chest" : "Enter to open", closed.getX() * 32 + closed.getWidth() / 2f + 9,
+                closed.getY() * 32 + closed.getHeight() + 10 - 32);
+        } else if (content != null) {
+            button = "Take";
+            String name = content.getWeapon() != null ? content.getWeapon().getName() : content.getEffect().getName();
+            drawWorldLabel(name, content.getX() * 32 + 32 / 2f, content.getY() * 32 - 96 + 9 + 20);
+        } else if (speaker != null) {
+            button = "Talk";
+            if (touch == null) drawWorldLabel("Enter to talk", speaker.getX() * 32 + 32 / 2f, speaker.getY() * 32 + 15);
+        }
+        if (touch != null) touch.setInteraction(button, button != null && button.equals("Talk"));
+        if (button == null || !controls.isInteractPressed()) return;
+
+        if (closed != null) {
+            chestSound.play();
+            inventory.openChest(closed);
+        } else if (content != null) {
+            if (content.getWeapon() != null) {
+                hero.addWeapon(content.getWeapon());
+                content.setWeapon(null);
+            } else {
+                hero.addSpell(content.getEffect());
+                content.setEffect(null);
+            }
+        } else {
+            plotActive = true;
+            speaker.setTalked(true);
+            storyScreen = new StoryScreen(this, speaker.getScene(), speaker.isEnd());
+            storyScreen.show();
         }
     }
 
-    private void handleWeaponNumberInput() {
+    private void drawWorldLabel(String text, float centerX, float y) {
+        layout.setText(smallFont, text);
+        batch.begin();
+        smallFont.draw(batch, layout, centerX - layout.width / 2f, y);
+        batch.end();
+    }
+
+    private void selectWeapon(int index) {
         List<Weapon> weapons = hero.getWeapons();
-        for (int i = 0; i < weapons.size(); i++) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1 + i)) {
-                chooseSound.stop();
-                chooseSound.play();
-                if (selectedWeaponIndex != i) {
-                    selectedWeaponIndex = i;
-                    hero.setCurrentWeapon(weapons.get(i));
-                    animationTimer = ANIMATION_DURATION; // запускаємо анімацію
-                }
-                break;
-            }
+        if (index < 0 || index >= weapons.size()) return;
+        chooseSound.stop();
+        chooseSound.play();
+        if (selectedWeaponIndex != index) {
+            selectedWeaponIndex = index;
+            hero.setCurrentWeapon(weapons.get(index));
+            animationTimer = ANIMATION_DURATION; // запускаємо анімацію
         }
     }
 
@@ -947,32 +1055,41 @@ public class TbGame implements Screen {
     }
 
     private void handleInput(float delta) {
-        float move = hero.getSpeed() * delta;
-        boolean w = Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.DPAD_UP);
-        boolean a = Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.DPAD_LEFT);
-        boolean s = Gdx.input.isKeyPressed(Input.Keys.S) || Gdx.input.isKeyPressed(Input.Keys.DPAD_DOWN);
-        boolean d = Gdx.input.isKeyPressed(Input.Keys.D) || Gdx.input.isKeyPressed(Input.Keys.DPAD_RIGHT);
+        controls.update(delta, aimAssist);
+        selectWeapon(controls.getWeaponSlot());
+        weapon = hero.getCurrentWeapon();
+        if (controls.getSpell() != 0) useSpell(controls.getSpell());
 
-        float dx = 0, dy = 0;
-        if (w) dy += move;
-        if (s) dy -= move;
-        if (a) dx -= move;
-        if (d) dx += move;
+        Vector2 aim = controls.getAimPoint();
+        weapon.updateAngle(aim.x, aim.y, hero.getCenterX(), hero.getCenterY());
+        if (!weapon.isAttacking()) facingLeft = hero.getCenterX() + weapon.getWidth() / 2f >= aim.x;
+        weapon.setFlip(facingLeft);
 
-        if (dx != 0 && dy != 0) {
-            dx /= (float) Math.sqrt(2);
-            dy /= (float) Math.sqrt(2);
-        }
+        float step = hero.getSpeed() * delta;
+        hero.moveWithCollision(controls.getMove().x * step, controls.getMove().y * step, gameMap);
 
-        hero.moveWithCollision(dx, dy, gameMap); // <<< ДОБАВЛЕНО - метод з перевіркою колізій
-
-        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+        if (controls.isAttackRequested() && weapon.isReady()) {
             weapon.attack(hero, bullets, enemies);
+            controls.attackDone();
         }
     }
 
     @Override
     public void resize(int width, int height) {
+        if (width == this.width && height == this.height || width == 0 || height == 0) return;
+        updateScreenSize();
+        // Меню розставлені під конкретний розмір, тож простіше зібрати їх наново
+        pauseMenu.dispose();
+        pauseMenu = new PauseMenu(this);
+        if (isPaused) pauseMenu.show();
+        restartMenu.dispose();
+        restartMenu = new RestartMenu(this);
+        if (gameOver) restartMenu.show();
+        if (storyScreen != null) {
+            storyScreen.dispose();
+            storyScreen = storyScreen.copyForNewSize();
+            storyScreen.show();
+        }
     }
 
     /** Гру згорнули (Alt+Tab) - ставимо на паузу, щоб героя не з'їли без гравця. */
@@ -983,6 +1100,7 @@ public class TbGame implements Screen {
             pauseMenu.show();
         }
         if (!gameOver) backgroundMusic.pause();
+        saveSuspended(); // телефон може закрити гру у фоні без попередження
     }
 
     @Override
@@ -992,6 +1110,7 @@ public class TbGame implements Screen {
 
     @Override
     public void hide() {
+        saveSuspended();
     }
 
     @Override
@@ -1009,9 +1128,6 @@ public class TbGame implements Screen {
         restartMenu.dispose();
         Gdx.input.setInputProcessor(null);
         backgroundMusic.dispose();
-        chooseSound.dispose();
-        spellSound.dispose();
-        chestSound.dispose();
         countFont.dispose();
         smallFont.dispose();
         defaultFrameTexture.dispose();
