@@ -9,8 +9,9 @@ buildscript {
     maven { url 'https://s01.oss.sonatype.org/content/repositories/snapshots/' }
   }
   dependencies {
-
-
+    if (findProject(':android') != null) {
+      classpath "com.android.tools.build:gradle:$androidPluginVersion"
+    }
   }
 }
 
@@ -27,7 +28,8 @@ allprojects {
   }
 }
 
-configure(subprojects) {
+// Android-модуль має власний плагін, java-library йому не можна
+configure(subprojects.findAll { it.name != 'android' }) {
   apply plugin: 'java-library'
   sourceCompatibility = JavaVersion.VERSION_21
 
@@ -61,6 +63,7 @@ subprojects {
   ext.appName = 'Thronebound'
   repositories {
     mavenCentral()
+    google()
     maven { url 'https://s01.oss.sonatype.org' }
     // You may want to remove the following line if you have errors downloading dependencies.
     mavenLocal()

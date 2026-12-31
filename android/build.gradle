@@ -1,0 +1,87 @@
+apply plugin: 'com.android.application'
+
+// Ключ підпису лежить поза git; без нього релізний APK підписується debug-ключем
+def keystoreProperties = new Properties()
+def keystoreFile = rootProject.file('keystore/keystore.properties')
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProperties.load(it) }
+
+android {
+  namespace = 'com.mygdx.darkknight.android'
+  compileSdk = 35
+  buildToolsVersion = '35.0.0'
+
+  defaultConfig {
+    applicationId = 'com.mygdx.darkknight'
+    minSdk = 24
+    targetSdk = 35
+    versionCode = 1
+    versionName = "$projectVersion"
+  }
+
+  sourceSets {
+    main {
+      assets.srcDirs = [rootProject.file('assets')]
+      jniLibs.srcDirs = [layout.buildDirectory.dir('natives').get().asFile]
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    coreLibraryDesugaringEnabled = true
+  }
+
+  signingConfigs {
+    if (keystoreFile.exists()) {
+      release {
+        storeFile = rootProject.file("keystore/${keystoreProperties['storeFile']}")
+        storePassword = keystoreProperties['storePassword']
+        keyAlias = keystoreProperties['keyAlias']
+        keyPassword = keystoreProperties['keyPassword']
+      }
+    }
+  }
+
+  buildTypes {
+    release {
+      minifyEnabled = false // гра маленька, а чекпоінти й сюжет читаються через рефлексію
+      signingConfig = keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
+    }
+  }
+
+  lint {
+    checkDependencies = true // шукаємо виклики Java API, яких немає на старих Android, і в core теж
+  }
+}
+
+configurations { natives }
+
+dependencies {
+  coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
+  implementation project(':core')
+  implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+  ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'].each { abi ->
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$abi"
+    natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-$abi"
+  }
+}
+
+// Нативні бібліотеки libGDX лежать у jar-ах, а Android чекає їх у теках за архітектурою
+tasks.register('copyAndroidNatives') {
+  def jars = configurations.natives
+  def out = layout.buildDirectory.dir('natives')
+  inputs.files(jars)
+  outputs.dir(out)
+  doLast {
+    delete out
+    jars.files.each { jar ->
+      def abi = (jar.name =~ /natives-(.+)\.jar$/)[0][1]
+      copy {
+        from zipTree(jar)
+        include '*.so'
+        into out.get().dir(abi)
+      }
+    }
+  }
+}
+preBuild.dependsOn 'copyAndroidNatives'

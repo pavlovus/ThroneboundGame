@@ -6,3 +6,11 @@ plugins {
 // You can remove Strings from the list and reload the Gradle project
 // if you want to temporarily disable a subproject.
 include 'lwjgl3', 'core'
+
+// Android-версія збирається лише там, де встановлено Android SDK: комп'ютерній він не потрібен
+def localProperties = new Properties()
+def localFile = new File(rootDir, 'local.properties')
+if (localFile.exists()) localFile.withInputStream { localProperties.load(it) }
+if (localProperties.getProperty('sdk.dir') || System.getenv('ANDROID_HOME') || System.getenv('ANDROID_SDK_ROOT')) {
+  include 'android'
+}
