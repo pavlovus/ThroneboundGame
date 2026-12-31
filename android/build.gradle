@@ -85,3 +85,15 @@ tasks.register('copyAndroidNatives') {
   }
 }
 preBuild.dependsOn 'copyAndroidNatives'
+
+// ./gradlew :android:releaseApk -> підписаний APK та інструкція в dist/
+tasks.register('releaseApk', Copy) {
+  group = 'build'
+  description = 'Збирає APK для телефона в теку dist/'
+  dependsOn 'assembleRelease'
+  from(layout.buildDirectory.file('outputs/apk/release/android-release.apk')) {
+    rename { 'Thronebound-Android.apk' }
+  }
+  from 'README-Android.txt'
+  into rootProject.file('dist')
+}
