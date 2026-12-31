@@ -1,10 +1,11 @@
 package com.mygdx.darkknight.plot;
 
+import com.mygdx.darkknight.Ui;
+
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
@@ -39,6 +40,7 @@ public class StoryScreen {
     private BitmapFont font;
     private BitmapFont ukrFont;
     private BitmapFont speakerFont;
+    private BitmapFont hintFont;
     private GlyphLayout layout;
     private boolean end = true;
     private boolean visible;
@@ -48,7 +50,6 @@ public class StoryScreen {
     private Label endLabel;
     private TextButton option1;
     private TextButton option2;
-    private Sound clickSound;
 
     public StoryScreen(TbGame game, StoryManager storyManager) {
         this(game, storyManager, false);
@@ -65,14 +66,14 @@ public class StoryScreen {
         shapeRenderer = new ShapeRenderer();
         batch = new SpriteBatch();
 
-        panelTexture = new Texture(Gdx.files.internal("assets/plotPanel.png"));
-        font = new BitmapFont(Gdx.files.internal("medievalLightFontBigger.fnt"));
+        panelTexture = new Texture(Gdx.files.internal("plotPanel.png"));
+        font = Ui.font("medievalLightFontBigger.fnt");
         font.setColor(Color.valueOf("#C0C0C0"));
 
-        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("assets/Moyenage.ttf"));
+        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal("Moyenage.ttf"));
         FreeTypeFontGenerator.FreeTypeFontParameter smallParam = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        smallParam.size = 36;
-        smallParam.characters = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.!?-—:;()[]\"' ";
+        smallParam.size = Math.round(36 * Ui.scale());
+        smallParam.characters = "абвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.!?-—:;()[]…«»’ ";
         smallParam.magFilter = Texture.TextureFilter.Nearest;
         smallParam.minFilter = Texture.TextureFilter.Nearest;
 
@@ -80,8 +81,11 @@ public class StoryScreen {
         ukrFont.setColor(Color.valueOf("#C0C0C0"));
         generator.dispose();
 
-        speakerFont = new BitmapFont(Gdx.files.internal("medievalLightFontBiggest.fnt"));
+        speakerFont = Ui.font("medievalLightFontBiggest.fnt");
         speakerFont.setColor(Color.valueOf("#C0C0C0"));
+
+        hintFont = Ui.font("medievalLightFont2.fnt");
+        hintFont.setColor(Color.valueOf("#808080"));
 
         layout = new GlyphLayout();
 
@@ -89,12 +93,12 @@ public class StoryScreen {
     }
 
     private void setupEndScreenUI() {
-        BitmapFont labelFont = new BitmapFont(Gdx.files.internal("medievalLightFontBiggest.fnt"));
+        BitmapFont labelFont = Ui.font("medievalLightFontBiggest.fnt");
         Label.LabelStyle labelStyle = new Label.LabelStyle(labelFont, Color.WHITE);
 
         endLabel = new Label("It's time to choose your destiny. Put on the crown or smash it to pieces.", labelStyle);
 
-        BitmapFont buttonFont = new BitmapFont(Gdx.files.internal("medievalLightFontBigger.fnt"));
+        BitmapFont buttonFont = Ui.font("medievalLightFontBigger.fnt");
         TextButton.TextButtonStyle buttonStyle = new TextButton.TextButtonStyle();
         buttonStyle.font = buttonFont;
         buttonStyle.fontColor = Color.WHITE;
@@ -111,28 +115,18 @@ public class StoryScreen {
         option1.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
+                Ui.playClick();
                 hide();
-                Game game = (Game) Gdx.app.getApplicationListener();
-                Screen oldScreen = game.getScreen();
-                game.setScreen(new EndMenu("badEnding.png", "badEndingMusic.mp3"));
-                if (oldScreen != null) {
-                    oldScreen.dispose();  // Звільняємо ресурси старого екрану
-                }
+                Ui.switchScreen(new EndMenu("badEnding.png", "badEndingMusic.mp3"));
             }
         });
         option2 = new TextButton("Break the Crown", buttonStyle);
         option2.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
+                Ui.playClick();
                 hide();
-                Game game = (Game) Gdx.app.getApplicationListener();
-                Screen oldScreen = game.getScreen();
-                game.setScreen(new EndMenu("goodEnding.png", "goodEndingMusic.mp3"));
-                if (oldScreen != null) {
-                    oldScreen.dispose();  // Звільняємо ресурси старого екрану
-                }
+                Ui.switchScreen(new EndMenu("goodEnding.png", "goodEndingMusic.mp3"));
             }
         });
 
@@ -150,7 +144,6 @@ public class StoryScreen {
 
         stage.addActor(endTable);
 
-        clickSound = Gdx.audio.newSound(Gdx.files.internal("startButtonSound.mp3"));
     }
 
     public void show() {
@@ -216,6 +209,9 @@ public class StoryScreen {
 
                 layout.setText(ukrFont, scene.getUkrText(), ukrFont.getColor(), textWidth, Align.left, true);
                 ukrFont.draw(batch, layout, textX, textUkrY);
+
+                layout.setText(hintFont, "Space - continue");
+                hintFont.draw(batch, layout, screenWidth * 0.84f - layout.width, screenHeight * 0.135f);
             }
 
             batch.end();
@@ -233,6 +229,6 @@ public class StoryScreen {
         font.dispose();
         ukrFont.dispose();
         speakerFont.dispose();
-        clickSound.dispose();
+        hintFont.dispose();
     }
 }

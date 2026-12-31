@@ -26,10 +26,28 @@ public class MultiStoryManager {
             ArrayList<Cutscene> scenes = new ArrayList<>();
             for (JsonValue sceneJson : entry.get("scenes")) {
                 Cutscene scene = json.readValue(Cutscene.class, sceneJson);
+                // У шрифтах немає частини типографських знаків - без заміни вони просто зникають з тексту
+                scene.setText(scene.getText().replace('’', '\'').replace('“', '"').replace('”', '"')
+                    .replace("—", "-").replace("…", "..."));
+                scene.setUkrText(quotesToGuillemets(scene.getUkrText().replace('\'', '’')));
                 scenes.add(scene);
             }
             managers.put(key, new StoryManager(scenes));
         }
+    }
+
+    private static String quotesToGuillemets(String text) {
+        StringBuilder result = new StringBuilder(text.length());
+        boolean open = false;
+        for (char c : text.toCharArray()) {
+            if (c == '"') {
+                result.append(open ? '»' : '«');
+                open = !open;
+            } else {
+                result.append(c);
+            }
+        }
+        return result.toString();
     }
 
     public StoryManager getManager(String name) {

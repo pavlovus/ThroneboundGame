@@ -1,11 +1,12 @@
 package com.mygdx.darkknight.menus;
 
+import com.mygdx.darkknight.Ui;
+
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Music;
-import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -29,7 +30,6 @@ public class EndMenu implements Screen {
     private TextButton mainMenuButton;
     private BitmapFont font;
     private Music backgroundMusic;
-    private Sound clickSound;
     private float alpha = 0;
 
     public EndMenu(String backgroundPath, String musicPath) {
@@ -48,10 +48,7 @@ public class EndMenu implements Screen {
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal(musicPath));
         backgroundMusic.setLooping(true); // повторювати без кінця
 
-        // Завантаження звуку кліку
-        clickSound = Gdx.audio.newSound(Gdx.files.internal("startButtonSound.mp3"));
-
-        font = new BitmapFont(Gdx.files.internal("medievalLightFont.fnt"));
+        font = Ui.font("medievalLightFont.fnt");
 
         textureUp = new Texture(Gdx.files.internal("startButtonImage.png"));
         textureOver = new Texture(Gdx.files.internal("startButtonOver.png"));
@@ -67,14 +64,9 @@ public class EndMenu implements Screen {
         mainMenuButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
+                Ui.playClick();
                 hide();
-                Game game = (Game) Gdx.app.getApplicationListener();
-                Screen oldScreen = game.getScreen();
-                game.setScreen(new StartMenu());
-                if (oldScreen != null) {
-                    oldScreen.dispose();  // Звільняємо ресурси старого екрану
-                }
+                Ui.switchScreen(new StartMenu());
             }
         });
 
@@ -120,7 +112,6 @@ public class EndMenu implements Screen {
     }
     @Override
     public void show() {
-        Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
         if (!backgroundMusic.isPlaying()) {
             backgroundMusic.play();
         }
@@ -156,7 +147,6 @@ public class EndMenu implements Screen {
         textureUp.dispose();
         font.dispose();
         backgroundMusic.dispose();
-        clickSound.dispose();
         textureOver.dispose();
         textureDown.dispose();
         Gdx.input.setInputProcessor(null);

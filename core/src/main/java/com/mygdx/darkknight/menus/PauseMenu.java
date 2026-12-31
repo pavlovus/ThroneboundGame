@@ -1,9 +1,10 @@
 package com.mygdx.darkknight.menus;
 
+import com.mygdx.darkknight.Ui;
+
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
@@ -22,19 +23,17 @@ import com.mygdx.darkknight.TbGame;
 public class PauseMenu {
     private TbGame game;
     private Stage stage;
-    private Sound clickSound;
     private ShapeRenderer shapeRenderer;
     private boolean visible;
 
     public PauseMenu(TbGame game) {
         this.game = game;
         stage = new Stage(new ScreenViewport());
-        Gdx.input.setInputProcessor(stage);
 
         float screenWidth = Gdx.graphics.getWidth();
         float screenHeight = Gdx.graphics.getHeight();
 
-        BitmapFont font = new BitmapFont(Gdx.files.internal("medievalLightFont.fnt"));
+        BitmapFont font = Ui.font("medievalLightFont.fnt");
 
         TextButton.TextButtonStyle textButtonStyle = new TextButton.TextButtonStyle();
         textButtonStyle.font = font;
@@ -68,12 +67,11 @@ public class PauseMenu {
 
         stage.addActor(table);
 
-        clickSound = Gdx.audio.newSound(Gdx.files.internal("startButtonSound.mp3"));
 
         resumeButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
+                Ui.playClick();
                 hide();
                 game.setPaused(false);
             }
@@ -82,7 +80,7 @@ public class PauseMenu {
         exitButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
+                Ui.playClick();
                 Gdx.app.exit(); // Вийти з гри
             }
         });
@@ -90,14 +88,9 @@ public class PauseMenu {
         mainMenuButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                clickSound.play();
+                Ui.playClick();
                 hide();
-                Game game = (Game) Gdx.app.getApplicationListener();
-                Screen oldScreen = game.getScreen();
-                game.setScreen(new StartMenu());
-                if (oldScreen != null) {
-                    oldScreen.dispose();  // Звільняємо ресурси старого екрану
-                }
+                Ui.switchScreen(new StartMenu());
             }
         });
     }
@@ -133,6 +126,5 @@ public class PauseMenu {
     public void dispose() {
         stage.dispose();
         shapeRenderer.dispose();
-        clickSound.dispose();
     }
 }
