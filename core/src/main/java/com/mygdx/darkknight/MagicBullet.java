@@ -65,7 +65,8 @@ public class MagicBullet extends Bullet {
     public void render(SpriteBatch batch) {
         if (exploded && explosionAnimation != null) {
             TextureRegion currentFrame = explosionAnimation.getKeyFrame(explosionTime, false);
-            batch.draw(currentFrame, explosionPosition.x, explosionPosition.y);
+            batch.draw(currentFrame, explosionPosition.x - currentFrame.getRegionWidth() / 2f,
+                explosionPosition.y - currentFrame.getRegionHeight() / 2f);
         } else {
             batch.draw(texture, position.x, position.y, width / 2f, height / 2f,
                 width, height, 1, 1, angle, 0, 0,

@@ -2,7 +2,7 @@ package com.mygdx.darkknight.weapons;
 
 import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
+import com.mygdx.darkknight.Sfx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -21,13 +21,12 @@ import java.util.List;
 public class MaceWeapon extends Weapon {
     private boolean attacking = false;
     private boolean damageApplied = false;
-    private boolean flip;
     private float attackTime = 0;
     private final float attackDuration = 0.2f;
     private float startAngle, targetAngle;
     private List<Enemy> enemies;
     private Hero hero;
-    private Music sound;
+    private Sfx sound;
 
     private enum AttackPhase { FORWARD, RETURN }
     private AttackPhase attackPhase = null;
@@ -39,6 +38,8 @@ public class MaceWeapon extends Weapon {
     private Vector2 hitPosition;
     private Vector2[] hitPositionsArray;
     private float hitSize;
+    private static final float WAVE_RADIUS = 60f;
+    private static final float WAVE_OFFSET = 40f;
     private boolean hit = false;
     private Vector2 position;
     private final List<Enemy> damagedEnemies = new ArrayList<>();
@@ -70,16 +71,7 @@ public class MaceWeapon extends Weapon {
         position.x = flip ? centerX - getWidth()/4f : centerX + getWidth()/4f;
         position.y = flip ? centerY - getHeight() - getHeight()/3f : centerY - getHeight()/3f;
 
-        float[] vertices = new float[]{
-            0, 0,
-            getWidth(), 0,
-            getWidth(), getHeight(),
-            0, getHeight()
-        };
-        bounds = new Polygon(vertices);
-        bounds.setPosition(centerX, centerY - getHeight() / 3f);
-        bounds.setOrigin(0, 0);
-        bounds.setRotation(getAngle());
+        bounds = bladeBounds(centerX, centerY);
 
         if (hit && hitAnimation != null && hitPositionsArray != null) {
             TextureRegion currentFrame = hitAnimation.getKeyFrame(animationTime, false);
@@ -161,8 +153,6 @@ public class MaceWeapon extends Weapon {
         hit = true;
         animationTime = 0f;
 
-        float radius = 60f;
-        float halfSize = hitSize / 2f;
 
         // Кути для півкола анімацій удару
         float[] anglesDeg;
@@ -176,8 +166,8 @@ public class MaceWeapon extends Weapon {
 
         for (int i = 0; i < anglesDeg.length; i++) {
             float angleRad = (float) Math.toRadians(anglesDeg[i]);
-            float x = position.x + (flip ? -getWidth()*3/2f : getWidth()/2f) + radius * (float) Math.cos(angleRad);
-            float y = position.y + (flip ? getHeight() : 0) - radius * (float) Math.sin(angleRad);
+            float x = position.x + (flip ? -getWidth()*3/2f : getWidth()/2f) + WAVE_RADIUS * (float) Math.cos(angleRad);
+            float y = position.y + (flip ? getHeight() : 0) - WAVE_RADIUS * (float) Math.sin(angleRad);
             hitPositionsArray[i] = new Vector2(x, y);
         }
 
@@ -188,10 +178,11 @@ public class MaceWeapon extends Weapon {
         float maxY = -Float.MAX_VALUE;
 
         for (Vector2 pos : hitPositionsArray) {
-            minX = Math.min(minX, pos.x - halfSize);
-            minY = Math.min(minY, pos.y - halfSize);
-            maxX = Math.max(maxX, pos.x + halfSize);
-            maxY = Math.max(maxY, pos.y + halfSize);
+            // pos - лівий нижній кут картинки, тож зона збігається з намальованою хвилею
+            minX = Math.min(minX, pos.x);
+            minY = Math.min(minY, pos.y);
+            maxX = Math.max(maxX, pos.x + hitSize);
+            maxY = Math.max(maxY, pos.y + hitSize);
         }
 
         Rectangle explosionArea = new Rectangle(minX, minY, maxX - minX, maxY - minY);
@@ -218,11 +209,16 @@ public class MaceWeapon extends Weapon {
         hitAnimation = new Animation<>(0.05f, frames);
     }
 
+    @Override
     public boolean isAttacking() {
         return attacking;
     }
+
+    @Override
+    public void drawAim(AimRenderer aim, Hero hero) {
+        aim.sector(hero.getCenterX(), hero.getCenterY() - getHeight() / 3f, getAngle() - 90, 180, bladeReach());
+        // Хвиля від удару об землю завжди йде в той бік, куди дивиться герой
+        float waveX = hero.getCenterX() + (flip ? -WAVE_OFFSET : WAVE_OFFSET);
+        aim.sector(waveX, hero.getCenterY() + getHeight() / 6f, flip ? 90 : -90, 180, WAVE_RADIUS + hitSize / 2f);
+    }
 }
-
-
-
-

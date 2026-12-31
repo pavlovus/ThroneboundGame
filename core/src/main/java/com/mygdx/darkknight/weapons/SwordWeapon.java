@@ -2,7 +2,7 @@ package com.mygdx.darkknight.weapons;
 
 import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
+import com.mygdx.darkknight.Sfx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Polygon;
@@ -16,7 +16,6 @@ import java.util.List;
 public class SwordWeapon extends Weapon {
     private boolean attacking = false;
     private boolean damageApplied = false;
-    private boolean flip;
     private float attackTime = 0;
     private final float attackDuration = 0.1f; // у секундах
     private float startAngle, targetAngle;
@@ -26,7 +25,7 @@ public class SwordWeapon extends Weapon {
     private AttackPhase attackPhase = null;
     private Polygon bounds;
     private final List<Enemy> damagedEnemies = new ArrayList<>();
-    private Music sound;
+    private Sfx sound;
 
     public SwordWeapon(String texturePath, int damage, int width, int height) {
         super(texturePath, damage, width, height);
@@ -48,16 +47,7 @@ public class SwordWeapon extends Weapon {
         );
         this.flip = flip;
 
-        float[] vertices = new float[]{
-            0, 0,
-            getWidth(), 0,
-            getWidth(), getHeight(),
-            0, getHeight()
-        };
-        bounds = new Polygon(vertices);
-        bounds.setPosition(centerX, centerY - getHeight() / 3f);
-        bounds.setOrigin(0, 0);
-        bounds.setRotation(getAngle());
+        bounds = bladeBounds(centerX, centerY);
     }
 
     @Override
@@ -119,5 +109,11 @@ public class SwordWeapon extends Weapon {
         }
     }
 
+    @Override
     public boolean isAttacking(){return attacking;}
+
+    @Override
+    public void drawAim(AimRenderer aim, Hero hero) {
+        aim.sector(hero.getCenterX(), hero.getCenterY() - getHeight() / 3f, getAngle() - 90, 180, bladeReach());
+    }
 }

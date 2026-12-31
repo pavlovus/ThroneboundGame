@@ -2,7 +2,7 @@ package com.mygdx.darkknight.weapons;
 
 import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
+import com.mygdx.darkknight.Sfx;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Polygon;
@@ -25,7 +25,7 @@ public class AxeWeapon extends Weapon {
     private float cooldownTime = 0;
     private final float cooldownDuration = 1f;
     private final List<Enemy> damagedEnemies = new ArrayList<>();
-    private Music sound;
+    private Sfx sound;
     private boolean soundPlayed = false;
 
     private final float fixedStartAngle = 45f;
@@ -50,16 +50,7 @@ public class AxeWeapon extends Weapon {
             false, false
         );
 
-        float[] vertices = new float[]{
-            0, 0,
-            getWidth(), 0,
-            getWidth(), getHeight(),
-            0, getHeight()
-        };
-        bounds = new Polygon(vertices);
-        bounds.setPosition(centerX, centerY - getHeight() / 3f);
-        bounds.setOrigin(0, 0);
-        bounds.setRotation(getAngle());
+        bounds = bladeBounds(centerX, centerY);
     }
 
     @Override
@@ -115,11 +106,22 @@ public class AxeWeapon extends Weapon {
         setAngle(fixedStartAngle);
     }
 
+    @Override
     public boolean isAttacking() {
         return attacking;
     }
 
     public Polygon getBounds() {
         return bounds;
+    }
+
+    @Override
+    public void drawAim(AimRenderer aim, Hero hero) {
+        aim.sector(hero.getCenterX(), hero.getCenterY() - getHeight() / 3f, 0, 360, bladeReach());
+    }
+
+    @Override
+    public float getCooldown() {
+        return Math.max(0, cooldownTime / cooldownDuration);
     }
 }

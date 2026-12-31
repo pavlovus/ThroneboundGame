@@ -2,7 +2,7 @@ package com.mygdx.darkknight.weapons;
 
 import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
+import com.mygdx.darkknight.Sfx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.mygdx.darkknight.Bullet;
@@ -13,10 +13,14 @@ import com.mygdx.darkknight.enemies.Enemy;
 import java.util.List;
 
 public class WizardWeapon extends Weapon {
+    private static final float SPARK_SPEED = 600f;
+    private static final float SPARK_LIFE = 0.5f;
+    private static final float BLAST_SIZE = 32f;
+    private static final float[] SPREAD = {7.5f, -7.5f, 22.5f, -22.5f};
     private Texture bulletTexture;
     private float cooldownTime = 0;
     private final float cooldownDuration = 0.7f;
-    private Music sound;
+    private Sfx sound;
 
     public WizardWeapon(String texturePath, int damage, int width, int height, String bulletTexturePath) {
         super(texturePath, damage, width, height);
@@ -55,11 +59,29 @@ public class WizardWeapon extends Weapon {
             float weaponAngle = getAngle();
             float gunX = hero.getCenterX() + getWidth()/2;
             float gunY = hero.getCenterY() + getHeight() /2;
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle + 7.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f, this));
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle - 7.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f,this));
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle + 22.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f, this));
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle - 22.5f, bulletTexture, Assets.sparkleTexture, false, 8, 8, 600f, 0.5f,32f, this));
+            for (float offset : SPREAD) {
+                bullets.add(new MagicBullet(gunX, gunY, weaponAngle + offset, bulletTexture, Assets.sparkleTexture,
+                    false, 8, 8, SPARK_SPEED, SPARK_LIFE, BLAST_SIZE, this));
+            }
             cooldownTime = cooldownDuration;
         }
+    }
+
+    @Override
+    public void drawAim(AimRenderer aim, Hero hero) {
+        for (float offset : SPREAD) {
+            aim.lane(hero.getCenterX() + getWidth() / 2, hero.getCenterY() + getHeight() / 2, getAngle() + offset,
+                8, 8, SPARK_SPEED, SPARK_SPEED * SPARK_LIFE, BLAST_SIZE);
+        }
+    }
+
+    @Override
+    public boolean isReady() {
+        return cooldownTime <= 0;
+    }
+
+    @Override
+    public float getCooldown() {
+        return Math.max(0, cooldownTime / cooldownDuration);
     }
 }
