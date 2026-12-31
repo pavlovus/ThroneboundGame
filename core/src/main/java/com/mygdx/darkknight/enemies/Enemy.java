@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.enemies;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
@@ -33,6 +34,7 @@ public abstract class Enemy {
     protected BitmapFont damageFont;
     protected List<DamageIndicator> damageIndicators = new ArrayList<>();
     protected boolean nextIsRight = true;
+    private int updatesPerFrame = 1;
     private int lastDamageFrame = -1; // Для відстеження дубльованих уронів в одному кадрі
 
     protected static class DamageIndicator {
@@ -66,8 +68,7 @@ public abstract class Enemy {
         this.gameMap = gameMap;
         this.bullets = bullets;
         this.armorIgnore = armorIgnore;
-        damageFont = new BitmapFont(Gdx.files.internal("assets/medievalLightFontSmaller.fnt"));
-        damageFont.getData().setScale(1.0f);
+        damageFont = Assets.damageFont;
     }
 
     public abstract void attack(Hero hero);
@@ -217,8 +218,19 @@ public abstract class Enemy {
     }
 
     public void dispose() {
-        texture.dispose();
-        damageFont.dispose();
+        // Текстури й шрифт спільні, ними керує Assets
+    }
+
+    /**
+     * Скільки разів за кадр оновлюється ворог, тобто у скільки разів швидше за решту світу
+     * він рухається, перезаряджається і б'є. На цьому тримається баланс босів і міньйонів.
+     */
+    public int getUpdatesPerFrame() {
+        return updatesPerFrame;
+    }
+
+    public void setUpdatesPerFrame(int updatesPerFrame) {
+        this.updatesPerFrame = updatesPerFrame;
     }
 
     public void setX(float x) {

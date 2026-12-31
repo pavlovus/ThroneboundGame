@@ -22,6 +22,7 @@ public class Teleporter extends Enemy {
     private static final float TELEPORT_DISTANCE = 150f; // Відстань телепортації
     private static final float FADE_DURATION = 0.5f; // Тривалість ефекту зникнення/появи
 
+    private final Rectangle roomBounds;
     private float teleportTimer; // Таймер телепортації
     private float fadeTimer; // Таймер ефекту зникнення/появи
     private boolean isFadingOut; // Чи зникає ворог
@@ -35,6 +36,7 @@ public class Teleporter extends Enemy {
         // Телепортер має 3 HP, високу швидкість і 1 шкоди
         super(texture, x, y, 40, 40, 200f, 3, 1, bullets, new TeleporterAI(roomBounds), gameMap, true);
 
+        this.roomBounds = roomBounds;
         this.teleportTimer = MathUtils.random(1.0f, TELEPORT_COOLDOWN);
         this.fadeTimer = 0;
         this.isFadingOut = false;
@@ -109,7 +111,7 @@ public class Teleporter extends Enemy {
             );
 
             // Додаткова перевірка на лінію видимості до гравця
-            if (!getGameMap().isCellBlocked(testRect)) {
+            if (roomBounds.contains(testRect) && !getGameMap().isCellBlocked(testRect)) {
                 // Перевіряємо, чи є лінія видимості до гравця
                 Vector2 testPos = new Vector2(targetX, targetY);
                 Vector2 heroPos = new Vector2(hero.getCenterX(), hero.getCenterY());
@@ -136,7 +138,7 @@ public class Teleporter extends Enemy {
                 getHeight()
             );
 
-            if (!getGameMap().isCellBlocked(testRect)) {
+            if (roomBounds.contains(testRect) && !getGameMap().isCellBlocked(testRect)) {
                 teleportTarget.set(targetX - getWidth() / 2, targetY - getHeight() / 2);
                 return;
             }

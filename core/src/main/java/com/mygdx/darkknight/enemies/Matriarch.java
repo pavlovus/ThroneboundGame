@@ -88,6 +88,7 @@ public class Matriarch extends Enemy {
             this.minionTexture, spawnPos.x, spawnPos.y,
             32, 32, 60f, 3, 1, 0.8f, bullets, gameMap, new ShortAttackAI(roomBounds)
         );
+        minion.setUpdatesPerFrame(3);
         enemies.add(minion);
         enemiesToAdd.add(minion);
     }
@@ -97,8 +98,8 @@ public class Matriarch extends Enemy {
             float spawnX = getCenterX() + (random.nextFloat() * 2 - 1) * SPAWN_RADIUS;
             float spawnY = getCenterY() + (random.nextFloat() * 2 - 1) * SPAWN_RADIUS;
 
-            spawnX = Math.max(roomBounds.x, Math.min(spawnX, roomBounds.x + roomBounds.width - minionTexture.getWidth()));
-            spawnY = Math.max(roomBounds.y, Math.min(spawnY, roomBounds.y + roomBounds.height - minionTexture.getHeight()));
+            spawnX = Math.max(roomBounds.x, Math.min(spawnX, roomBounds.x + roomBounds.width - 32));
+            spawnY = Math.max(roomBounds.y, Math.min(spawnY, roomBounds.y + roomBounds.height - 32));
 
             Rectangle testArea = new Rectangle(spawnX, spawnY, 32, 32);
             if (!gameMap.isCellBlocked(testArea)) {

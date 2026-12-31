@@ -14,6 +14,7 @@ import java.util.List;
 public class ShortAttackEnemy extends Enemy {
     private static final float MAX_ATTACK_BACK_DISTANCE = 8f; // Наскільки далеко відступає
     private static final float MAX_ATTACK_FORWARD_DISTANCE = 12f;
+    private static final float HIT_RANGE = 60f;
     private static final float BACK_TIME = 0.3f;
     private static final float ATTACK_TIME = 0.15f;
     private static final float MIN_DISTANCE_FOR_FLIP = 30f; // Мінімальна відстань для фліпу
@@ -23,7 +24,6 @@ public class ShortAttackEnemy extends Enemy {
     private Vector2 attackDirection = new Vector2();
     private float attackTimer = 0f;
     private Vector2 originalPosition = new Vector2();
-    private int damage = 1;
     private Hero hero;
     protected boolean flip = false; // Нове поле для фліпу текстури
     private Music deathSound = null;
@@ -125,7 +125,9 @@ public class ShortAttackEnemy extends Enemy {
 
             if (attackTimer >= ATTACK_TIME) {
                 isAttacking = false;
-                hero.takeDamage(damage, armorIgnore);
+                if (distanceTo(hero) <= HIT_RANGE) { // встиг відбігти - ухилився
+                    hero.takeDamage(getDamage(), armorIgnore);
+                }
             }
         }
     }

@@ -24,12 +24,12 @@ public class MagicBullet extends Bullet {
     // Список ворогів, яким вже було завдано урон цією кулею
     private List<Enemy> damagedEnemies = new ArrayList<>();
 
-    public MagicBullet(float startX, float startY, float angleDegrees, Texture texture, String animationTexturePath, boolean isOpponent, int width, int height, float speed, float timeToLive, float explosionSize, Weapon weapon) {
+    public MagicBullet(float startX, float startY, float angleDegrees, Texture texture, Texture animationTexture, boolean isOpponent, int width, int height, float speed, float timeToLive, float explosionSize, Weapon weapon) {
         super(startX, startY, angleDegrees, texture, isOpponent, width, height, speed, weapon);
         this.timeToLive = timeToLive;
         this.aliveTime = 0.0f;
         this.explosionSize = explosionSize;
-        this.animationTexture = new Texture(animationTexturePath);
+        this.animationTexture = animationTexture;
         initExplosionAnimation();
     }
 

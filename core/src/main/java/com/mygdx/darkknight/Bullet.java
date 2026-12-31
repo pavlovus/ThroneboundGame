@@ -77,6 +77,10 @@ public class Bullet {
         return new Rectangle(position.x, position.y, width, height);
     }
 
+    public Weapon getWeapon() {
+        return weapon;
+    }
+
     public boolean isOpponent() {
         return isOpponent;
     }
