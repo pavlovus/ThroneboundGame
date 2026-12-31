@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="200" height="600" tilewidth="32" tileheight="32" infinite="0" nextlayerid="15" nextobjectid="774">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="200" height="600" tilewidth="32" tileheight="32" infinite="0" nextlayerid="15" nextobjectid="776">
  <tileset firstgid="1" source="DungeonTailedBuilt.tsx"/>
  <tileset firstgid="6081" source="DungeonTailedBuilt.tsx"/>
  <objectgroup id="6" name="Doors">
@@ -30,6 +30,8 @@
   <object id="428" x="3424.88" y="9105.26" width="31.0675" height="130.483"/>
   <object id="429" x="2402.14" y="9099.04" width="28.5821" height="141.668"/>
   <object id="759" x="4706.96" y="2737.32" width="26.9024" height="161.414"/>
+  <object id="774" x="4738" y="5680" width="28" height="128"/>
+  <object id="775" x="1826" y="17552" width="28" height="128"/>
  </objectgroup>
  <objectgroup id="4" name="Obstacles">
   <object id="38" x="161.107" y="18882.3" width="413.192" height="30.326"/>
