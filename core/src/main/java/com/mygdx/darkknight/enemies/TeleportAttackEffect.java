@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Array;
+import com.mygdx.darkknight.Assets;
 import com.mygdx.darkknight.Hero; // Assuming Hero class exists
 
 public class TeleportAttackEffect {
@@ -13,12 +14,10 @@ public class TeleportAttackEffect {
     private static final int FRAME_HEIGHT = 32;
     private static final float FRAME_DURATION = 0.035f;
     private static final int TOTAL_FRAMES = 10;
-    private static Texture explosionSheet;
-    private static Animation<TextureRegion> explosionAnimation;
+    private final Animation<TextureRegion> explosionAnimation = createAnimation();
 
-    // Static initialization block
-    static {
-        explosionSheet = new Texture(EXPLOSION_SHEET_PATH);
+    private static Animation<TextureRegion> createAnimation() {
+        Texture explosionSheet = Assets.texture(EXPLOSION_SHEET_PATH);
         TextureRegion[][] tmp = TextureRegion.split(explosionSheet, FRAME_WIDTH, FRAME_HEIGHT);
 
         Array<TextureRegion> animationFrames = new Array<>();
@@ -31,8 +30,7 @@ public class TeleportAttackEffect {
             }
         }
 
-        explosionAnimation = new Animation<>(FRAME_DURATION, animationFrames);
-        explosionAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+        return new Animation<>(FRAME_DURATION, animationFrames, Animation.PlayMode.NORMAL);
     }
 
     private float stateTime;
@@ -75,12 +73,5 @@ public class TeleportAttackEffect {
 
     public boolean isFinished() {
         return finished;
-    }
-
-    public static void disposeStaticAssets() {
-        if (explosionSheet != null) {
-            explosionSheet.dispose();
-            explosionSheet = null;
-        }
     }
 }

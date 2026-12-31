@@ -72,6 +72,11 @@ public class Assets {
         return textures.computeIfAbsent(path, Texture::new);
     }
 
+    /** Біла точка для суцільних заливок. */
+    public static Texture pixel() {
+        return texture("pixel.png");
+    }
+
     /** Короткий звук з кешу, так само один на весь запуск. */
     public static Sfx sound(String path) {
         return sounds.computeIfAbsent(path, p -> new Sfx(Gdx.audio.newSound(Gdx.files.internal(p))));
