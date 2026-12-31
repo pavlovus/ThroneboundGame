@@ -211,7 +211,9 @@ public class StoryScreen {
 
             float screenWidth = Gdx.graphics.getWidth();
             float screenHeight = Gdx.graphics.getHeight();
-            float panelHeight = screenHeight * (Ui.isTouch() ? 0.6f : 0.5f); // більшим літерам треба більше місця
+            // Більшим літерам треба більше місця, а на планшетах 4:3 рядки ще й коротші
+            float touchHeight = screenWidth < screenHeight * 1.6f ? 0.68f : 0.6f;
+            float panelHeight = screenHeight * (Ui.isTouch() ? touchHeight : 0.5f);
 
             batch.draw(panelTexture, 0, 0, screenWidth, panelHeight);
 
