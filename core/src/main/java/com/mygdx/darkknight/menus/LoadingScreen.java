@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.menus;
 
+import com.mygdx.darkknight.Assets;
 import com.mygdx.darkknight.Ui;
 import com.mygdx.darkknight.Checkpoint;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
@@ -89,7 +90,8 @@ public class LoadingScreen implements Screen {
         batch.draw(Ui.cover(backgroundTexture), 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         batch.end();
 
-        // 2. Імітація завантаження
+        // 2. Ресурси читаємо, коли фон уже видно; витрачений час зараховується у смужку
+        if (alpha == 1f) Assets.load();
         if (!loadingComplete) {
             progress += delta * 0.5f;
             if (progress >= 1f) {
