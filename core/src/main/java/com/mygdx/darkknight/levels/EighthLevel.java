@@ -15,7 +15,6 @@ import java.util.List;
 
 public class EighthLevel extends FightLevel {
 
-    private int id = 0; // Для відстеження ворога всередині хвилі
     private final float[] meteorCooldowns = {10.0f, 9.0f, 8.0f, 7.0f}; // Кулдаун метеоритів для кожної хвилі
 
     public EighthLevel(float x, float y, float width, float height, GameMap gameMap, List<Bullet> bullets, List<Enemy> enemiesToAdd) {

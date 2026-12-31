@@ -14,7 +14,6 @@ import java.util.List;
 
 public class SixthLevel extends FightLevel {
 
-    private int id = 0; // Для відстеження ворога всередині хвилі
 
     public SixthLevel(float x, float y, float width, float height, GameMap gameMap, List<Bullet> bullets, List<Enemy> enemiesToAdd) {
         super(x, y, width, height);

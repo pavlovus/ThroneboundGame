@@ -16,10 +16,8 @@ import java.util.List;
 
 public class FirstLevel extends FightLevel {
 
-    private Music music;
     public FirstLevel(float x, float y, float width, float height, GameMap gameMap, List<Bullet> bullets, List<Enemy> enemiesToAdd) {
         super(x, y, width, height);
-        music = Gdx.audio.newMusic(Gdx.files.internal("pigDied.mp3"));
         this.totalWaves = 2;
 
         this.bulletTexture = Assets.enemyBulletTexture;

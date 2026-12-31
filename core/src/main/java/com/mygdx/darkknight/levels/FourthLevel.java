@@ -14,7 +14,6 @@ import java.util.List;
 
 public class FourthLevel extends FightLevel {
 
-    private int id = 0; // Для відстеження ворога всередині хвилі
 
     public FourthLevel(float x, float y, float width, float height, GameMap gameMap, List<Bullet> bullets, List<Enemy> enemiesToAdd) {
         super(x, y, width, height);

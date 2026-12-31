@@ -47,25 +47,6 @@ public abstract class FightLevel {
 
     protected int id = 0;
 
-    public void updateMeteorStrikes(float deltaTime, Hero hero) {
-        // Оновлюємо таймер спавну метеоритів
-        meteorStrikeTimer -= deltaTime;
-        if (meteorStrikeTimer <= 0 && state == LevelState.ACTIVE) {
-            spawnMeteorStrike(hero); // Викликаємо спавн, якщо час настав і рівень активний
-            meteorStrikeTimer = meteorStrikeSpawnCooldown; // Скидаємо таймер
-        }
-
-        // Оновлюємо та видаляємо завершені метеоритні удари
-        Iterator<MeteorStrike> iterator = activeMeteorStrikes.iterator();
-        while (iterator.hasNext()) {
-            MeteorStrike strike = iterator.next();
-            strike.update(deltaTime); // Оновлюємо стан метеоритного удару
-            if (strike.isFinished()) {
-                iterator.remove(); // Видаляємо завершений удар
-            }
-        }
-    }
-
     public enum LevelState {
         INACTIVE, ACTIVE, WAITING_NEXT_WAVE, WAITING_FOR_DOOR_OPEN, COMPLETED
     }
@@ -121,7 +102,10 @@ public abstract class FightLevel {
         switch (state) {
             case INACTIVE:
                 // Додана перевірка !gameMap.isDoorsClosed()
-                if (roomArea.contains(hero.getBoundingRectangle()) && !gameMap.isDoorsClosed()) {
+                // Досить торкнутися кімнати: раніше її (і навіть боса) можна було обійти попід стіною.
+                // Поки герой у дверях, чекаємо, щоб не зачинити їх просто на ньому
+                if (roomArea.overlaps(hero.getBoundingRectangle()) && !gameMap.isDoorsClosed()
+                    && !gameMap.isTouchingDoors(hero.getBoundingRectangle())) {
                     state = LevelState.ACTIVE;
                     currentWave = 1;
                     spawnEnemies(globalEnemies);
@@ -188,6 +172,7 @@ public abstract class FightLevel {
         for (int i = 0; i < levelEnemies[currentWave-1].length; i++) {
             Vector2 pos = findValidSpawnPosition();
             if (pos != null) {
+                id = i; // не збиваємось, навіть якщо для когось раніше не знайшлося місця
                 Enemy newEnemy = createEnemy(pos);
                 globalEnemies.add(newEnemy);
                 currentWaveEnemies.add(newEnemy);
@@ -240,6 +225,20 @@ public abstract class FightLevel {
 
     public void setGameMap(GameMap gameMap) {
         this.gameMap = gameMap;
+    }
+
+    public boolean isCompleted() {
+        return state == LevelState.COMPLETED;
+    }
+
+    /** Кімнату вже пройдено до чекпоінта. */
+    public void markCompleted() {
+        state = LevelState.COMPLETED;
+    }
+
+    /** Після перемоги в цій кімнаті гра зберігається. */
+    public boolean isBossFight() {
+        return false;
     }
 
     public String getStateName() {
