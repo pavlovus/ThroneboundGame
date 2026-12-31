@@ -95,7 +95,7 @@ public class TouchControls extends InputAdapter implements PlayerControls {
         placeAround(spellButtons[1], 141, 62);
         placeAround(spellButtons[2], 102, 62);
         placeAround(interactButton, 54, 80);
-        pauseButton.set(right - 70 * unit, screenHeight - Ui.safeTop() - 72 * unit, 52 * unit);
+        pauseButton.set(right - 70 * unit, screenHeight - Ui.safeTop() - 121 * unit, 52 * unit); // врівень зі зброєю
     }
 
     private void placeAround(Button button, float angle, float radius) {
@@ -258,7 +258,11 @@ public class TouchControls extends InputAdapter implements PlayerControls {
         float x = screenX, y = screenHeight - screenY;
 
         for (int i = 0; i < weaponSlots.size(); i++) {
-            if (weaponSlots.get(i).contains(x, y)) {
+            // Слоти невеликі, тож зона дотику трохи більша за намальовану рамку
+            Rectangle slot = weaponSlots.get(i);
+            float marginX = 9 * unit, marginY = 28 * unit;
+            if (x > slot.x - marginX && x < slot.x + slot.width + marginX
+                && y > slot.y - marginY && y < slot.y + slot.height + marginY) {
                 weaponPending = i;
                 return true;
             }
