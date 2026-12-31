@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.weapons;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
@@ -19,8 +20,8 @@ public class MagicWeapon extends Weapon {
 
     public MagicWeapon(String texturePath, int damage, int width, int height, String bulletTexturePath) {
         super(texturePath, damage, width, height);
-        bulletTexture = new Texture(bulletTexturePath);
-        sound = Gdx.audio.newMusic(Gdx.files.internal("fireballWeapon.mp3"));
+        bulletTexture = Assets.texture(bulletTexturePath);
+        sound = Assets.sound("fireballWeapon.mp3");
         this.setName("Staff of Awakening");
     }
 
@@ -56,7 +57,7 @@ public class MagicWeapon extends Weapon {
             float weaponAngle = getAngle();
             float gunX = hero.getCenterX() + getWidth()/2;
             float gunY = hero.getCenterY() + getHeight() /2;
-            bullets.add(new MagicBullet(gunX, gunY, weaponAngle, bulletTexture, "core/assets/explosion.png", false, 24, 24, 500f, 0.8f, 32f, this));
+            bullets.add(new MagicBullet(gunX, gunY, weaponAngle, bulletTexture, Assets.explosionTexture, false, 24, 24, 500f, 0.8f, 32f, this));
             cooldownTime = cooldownDuration;
         }
     }

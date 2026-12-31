@@ -1,6 +1,12 @@
 package com.mygdx.darkknight;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class Assets {
     public static Texture ghost_2Texture;
@@ -45,55 +51,100 @@ public class Assets {
     public static Texture queenBulletTexture;
 
 
+    public static Texture chestOpenedTexture;
+    public static Texture chestClosedTexture;
+    public static Texture explosionTexture;
+    public static Texture sparkleTexture;
+    public static BitmapFont damageFont; // спільний для всіх: раніше кожен ворог вантажив власну копію
+    public static Music meteorSound;
+
+    private static boolean loaded = false;
+
+    private static final Map<String, Texture> textures = new HashMap<>();
+    private static final Map<String, Music> sounds = new HashMap<>();
+
+    /** Текстура з кешу: кожен файл читається з диска один раз за весь запуск. Звільняти її не треба. */
+    public static Texture texture(String path) {
+        return textures.computeIfAbsent(path, Texture::new);
+    }
+
+    /** Звук з кешу, так само один на весь запуск. */
+    public static Music sound(String path) {
+        return sounds.computeIfAbsent(path, p -> Gdx.audio.newMusic(Gdx.files.internal(p)));
+    }
+
     public static void load() {
-        ghost_2Texture = new Texture("core/assets/ghost_2.png");
-        ghost_3Texture = new Texture("core/assets/ghost_3.png");
-        healer_2Texture = new Texture("core/assets/healer_2.png");
-        healer_3Texture = new Texture("core/assets/healer_3.png");
-        long_1Texture = new Texture("core/assets/long_1.png");
-        long_2Texture = new Texture("core/assets/long_2.png");
-        long_3Texture = new Texture("core/assets/long_3.png");
-        mom_1Texture = new Texture("core/assets/mom_1.png");
-        mom_2Texture = new Texture("core/assets/mom_2.png");
-        mom_3Texture = new Texture("core/assets/mom_3.png");
-        short_1Texture = new Texture("core/assets/short_1.png");
-        short_2Texture = new Texture("core/assets/short_2.png");
-        short_3Texture = new Texture("core/assets/short_3.png");
-        shortEnemyTexture = new Texture("core/assets/short1.png");
-        longEnemyTexture = new Texture("core/assets/long1.png");
-        ghostEnemyTexture = new Texture("core/assets/spec1.png");
-        turretTopTexture = new Texture("core/assets/turret_top.png");
-        turretBaseTexture = new Texture("core/assets/turret_base.png");
-        teleporterTexture = new Texture("core/assets/teleporter.png");
-        teleportEffectTexture = new Texture("core/assets/teleport_effect.png");
-        meteorTexture = new Texture("core/assets/meteor.png");
-        meteorWarningTexture = new Texture("core/assets/warning.png");
-        meteorExplosionTexture = new Texture("core/assets/meteor_explosion.png");
+        if (loaded) return; // після рестарту все вже в пам'яті
+        loaded = true;
 
-        jesterTexture = new Texture("core/assets/boss_2.png");
-        jesterTurretTexture = new Texture("core/assets/boss_2_turret.png");
+        chestOpenedTexture = new Texture("sprites/chestOpened.png");
+        chestClosedTexture = new Texture("sprites/chestClosed.png");
+        explosionTexture = new Texture("sprites/explosion.png");
+        sparkleTexture = new Texture("sprites/sparkle.png");
+        damageFont = new BitmapFont(Gdx.files.internal("medievalLightFontSmaller.fnt"));
+        meteorSound = Gdx.audio.newMusic(Gdx.files.internal("fireball.mp3"));
 
-        matriarchTexture = new Texture("core/assets/matriarch.png");
+        ghost_2Texture = new Texture("sprites/ghost_2.png");
+        ghost_3Texture = new Texture("sprites/ghost_3.png");
+        healer_2Texture = new Texture("sprites/healer_2.png");
+        healer_3Texture = new Texture("sprites/healer_3.png");
+        long_1Texture = new Texture("sprites/long_1.png");
+        long_2Texture = new Texture("sprites/long_2.png");
+        long_3Texture = new Texture("sprites/long_3.png");
+        mom_1Texture = new Texture("sprites/mom_1.png");
+        mom_2Texture = new Texture("sprites/mom_2.png");
+        mom_3Texture = new Texture("sprites/mom_3.png");
+        short_1Texture = new Texture("sprites/short_1.png");
+        short_2Texture = new Texture("sprites/short_2.png");
+        short_3Texture = new Texture("sprites/short_3.png");
+        shortEnemyTexture = new Texture("sprites/short1.png");
+        longEnemyTexture = new Texture("sprites/long1.png");
+        ghostEnemyTexture = new Texture("sprites/spec1.png");
+        turretTopTexture = new Texture("sprites/turret_top.png");
+        turretBaseTexture = new Texture("sprites/turret_base.png");
+        teleporterTexture = new Texture("sprites/teleporter.png");
+        teleportEffectTexture = new Texture("sprites/teleport_effect.png");
+        meteorTexture = new Texture("sprites/meteor.png");
+        meteorWarningTexture = new Texture("sprites/warning.png");
+        meteorExplosionTexture = new Texture("sprites/meteor_explosion.png");
 
-        butcherTexture = new Texture("core/assets/boss_1.png"); // Ваша текстура м'ясника
-        cleaverTexture = new Texture("core/assets/boss_1_weapon.png"); // Ваша текстура тесака
+        jesterTexture = new Texture("sprites/boss_2.png");
+        jesterTurretTexture = new Texture("sprites/boss_2_turret.png");
 
-        queenTexture = new Texture("core/assets/queen.png");
-        queenBulletTexture = new Texture("core/assets/bullet_3.png");
+        matriarchTexture = new Texture("sprites/matriarch.png");
 
-        enemyBulletTexture = new Texture("core/assets/arrow.png");
-        turretBulletTexture = new Texture("core/assets/turret_bullet.png");
+        butcherTexture = new Texture("sprites/boss_1.png"); // Ваша текстура м'ясника
+        cleaverTexture = new Texture("sprites/boss_1_weapon.png"); // Ваша текстура тесака
 
-        poisonEffectTexture = new Texture("assets/poison.png");
+        queenTexture = new Texture("sprites/queen.png");
+        queenBulletTexture = new Texture("sprites/bullet_3.png");
 
-        healerEnemyTexture = new Texture("core/assets/healer.png");
-        healingEffectTexture = new Texture("core/assets/healing_effect.png"); // ЗАВАНТАЖЕННЯ НОВОЇ ТЕКСТУРИ
+        enemyBulletTexture = new Texture("sprites/arrow.png");
+        turretBulletTexture = new Texture("sprites/turret_bullet.png");
 
-        long1AttackTexture = new Texture("core/assets/long1_attack.png");
-        long2AttackTexture = new Texture("core/assets/long2_attack.png");
+        poisonEffectTexture = new Texture("poison.png");
+
+        healerEnemyTexture = new Texture("sprites/healer.png");
+        healingEffectTexture = new Texture("sprites/healing_effect.png"); // ЗАВАНТАЖЕННЯ НОВОЇ ТЕКСТУРИ
+
+        long1AttackTexture = new Texture("sprites/long1_attack.png");
+        long2AttackTexture = new Texture("sprites/long2_attack.png");
     }
 
     public static void dispose() {
+        if (!loaded) return;
+        loaded = false;
+        chestOpenedTexture.dispose();
+        chestClosedTexture.dispose();
+        explosionTexture.dispose();
+        sparkleTexture.dispose();
+        damageFont.dispose();
+        meteorSound.dispose();
+        textures.values().forEach(Texture::dispose);
+        textures.clear();
+        sounds.values().forEach(Music::dispose);
+        sounds.clear();
+
         shortEnemyTexture.dispose();
         longEnemyTexture.dispose();
         ghostEnemyTexture.dispose();

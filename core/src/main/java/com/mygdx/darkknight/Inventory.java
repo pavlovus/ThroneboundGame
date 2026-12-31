@@ -84,9 +84,9 @@ public class Inventory {
     public void showChest(List<Chest> chests) {
         for (Chest chest : chests) {
             if (chest.isOpened()) {
-                chest.setTexture("core/assets/chestOpened.png");
+                chest.setTexture(Assets.chestOpenedTexture);
             } else {
-                chest.setTexture("core/assets/chestClosed.png");
+                chest.setTexture(Assets.chestClosedTexture);
             }
         }
     }

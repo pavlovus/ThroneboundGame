@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.effects;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.mygdx.darkknight.Bullet;
@@ -27,7 +28,7 @@ public class Poison extends Effect {
     }
 
     public Poison(float duration) {
-        super(duration, new Texture(Gdx.files.internal("poison.png")));
+        super(duration, Assets.texture("poison.png"));
         this.healthDamagePerSecond = 1;
         this.timePerDamage = 1f;
     }
@@ -60,7 +61,6 @@ public class Poison extends Effect {
 
     @Override
     protected void end(Hero hero) {
-        icon.dispose();
     }
 
     private int getDamage(){ return healthDamagePerSecond;}

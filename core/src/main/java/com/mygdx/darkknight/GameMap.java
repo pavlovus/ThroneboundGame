@@ -27,7 +27,7 @@ public class GameMap {
             map = new TmxMapLoader().load(mapFilePath);
             renderer = new OrthogonalTiledMapRenderer(map);
             obstacles = map.getLayers().get("Obstacles").getObjects();
-            doorSound = Gdx.audio.newMusic(Gdx.files.internal("door.mp3"));
+            doorSound = Assets.sound("door.mp3");
             if (map.getLayers().get("Doors") != null)
                 doors = map.getLayers().get("Doors").getObjects();
 

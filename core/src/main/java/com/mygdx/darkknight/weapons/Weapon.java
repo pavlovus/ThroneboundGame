@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.weapons;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.mygdx.darkknight.Bullet;
@@ -17,7 +18,7 @@ public abstract class Weapon {
     private int bonusDamage = 0;
 
     public Weapon(String texturePath, int damage, int width, int height) {
-        texture = new Texture(texturePath);
+        texture = Assets.texture(texturePath);
         this.damage = damage;
         this.width = width;
         this.height = height;
@@ -45,10 +46,6 @@ public abstract class Weapon {
 
     public void setAngle(float angle) {
         this.angle = angle;
-    }
-
-    public void dispose() {
-        texture.dispose();
     }
 
     public int getWidth() {

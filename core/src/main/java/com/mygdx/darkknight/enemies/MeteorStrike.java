@@ -63,7 +63,7 @@ public class MeteorStrike {
         this.finished = false;
         this.damageDealt = false;
         this.bullets = bullets;
-        sound = Gdx.audio.newMusic(Gdx.files.internal("fireball.mp3"));
+        sound = Assets.meteorSound;
 
         // Встановлюємо початкову позицію для падіння вище цільової
         // Можна налаштувати висоту падіння (наприклад, 100-200 пікселів вище)

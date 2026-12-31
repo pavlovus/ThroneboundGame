@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.effects;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.mygdx.darkknight.Hero;
@@ -10,7 +11,7 @@ public class Swiftness extends Effect {
 
     public Swiftness(float duration, int speedBoost, Texture texture) {
         super(duration, texture, "Swiftness");
-        super.texture = new Texture(Gdx.files.internal("core/assets/swiftness.png"));
+        super.texture = Assets.texture("sprites/swiftness.png");
         this.speedBoost = speedBoost;
     }
 
@@ -28,6 +29,5 @@ public class Swiftness extends Effect {
             hero.addSpeedBonus(-speedBoost);
             applied = false;
         }
-        icon.dispose();
     }
 }

@@ -8,7 +8,7 @@ import com.badlogic.gdx.utils.Array;
 import com.mygdx.darkknight.Hero; // Assuming Hero class exists
 
 public class TeleportAttackEffect {
-    private static final String EXPLOSION_SHEET_PATH = "core/assets/teleport_attack.png";
+    private static final String EXPLOSION_SHEET_PATH = "sprites/teleport_attack.png";
     private static final int FRAME_WIDTH = 32;
     private static final int FRAME_HEIGHT = 32;
     private static final float FRAME_DURATION = 0.035f;

@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.plot;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.graphics.Texture;
 import com.mygdx.darkknight.Hero;
 
@@ -15,7 +16,7 @@ public class PlotCharacter {
         this.x = x;
         this.y = 600 - y;
         this.scene = scene;
-        this.texture = new Texture(texturePath);
+        this.texture = Assets.texture(texturePath);
         this.end = end;
     }
 
@@ -55,7 +56,7 @@ public class PlotCharacter {
     }
 
     public void setTexture(String texturePath) {
-        texture = new Texture(texturePath);
+        texture = Assets.texture(texturePath);
         this.texture = texture;
     }
 

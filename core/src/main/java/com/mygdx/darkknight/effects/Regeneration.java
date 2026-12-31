@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.effects;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.mygdx.darkknight.Hero;
@@ -12,7 +13,7 @@ public class Regeneration extends Effect {
 
     public Regeneration(float duration, int healthHealPerSecond, float timePerHeal, Texture texture) {
         super(duration, texture, "Regeneration");
-        super.texture = new Texture(Gdx.files.internal("core/assets/regeneration.png"));
+        super.texture = Assets.texture("sprites/regeneration.png");
         this.healthHealPerSecond = healthHealPerSecond;
         this.timePerHeal = timePerHeal;
     }
@@ -51,6 +52,5 @@ public class Regeneration extends Effect {
 
     @Override
     protected void end(Hero hero) {
-        icon.dispose();
     }
 }

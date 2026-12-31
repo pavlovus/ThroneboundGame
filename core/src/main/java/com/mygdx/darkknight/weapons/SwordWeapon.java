@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.weapons;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -29,7 +30,7 @@ public class SwordWeapon extends Weapon {
 
     public SwordWeapon(String texturePath, int damage, int width, int height) {
         super(texturePath, damage, width, height);
-        sound = Gdx.audio.newMusic(Gdx.files.internal("sword.mp3"));
+        sound = Assets.sound("sword.mp3");
         this.setName("Sword of Insight");
     }
 

@@ -76,11 +76,8 @@ public class Chest {
         return texture;
     }
 
-    public void setTexture(String texturePath) {
-        if (this.texture != null) {
-            this.texture.dispose(); // звільняємо стару текстуру, щоб не було витоку пам'яті
-        }
-        this.texture = new Texture(texturePath);
+    public void setTexture(Texture texture) {
+        this.texture = texture;
     }
 
     public boolean isVisible() {

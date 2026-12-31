@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.weapons;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -31,7 +32,7 @@ public class AxeWeapon extends Weapon {
 
     public AxeWeapon(String texturePath, int damage, int width, int height) {
         super(texturePath, damage, width, height);
-        sound = Gdx.audio.newMusic(Gdx.files.internal("axe.mp3"));
+        sound = Assets.sound("axe.mp3");
         setAngle(fixedStartAngle);
         this.setName("Axe of Divine Wrath");
     }

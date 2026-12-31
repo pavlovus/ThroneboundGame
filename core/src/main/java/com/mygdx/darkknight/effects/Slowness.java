@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.effects;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.mygdx.darkknight.Hero;
@@ -14,7 +15,7 @@ public class Slowness extends Effect {
     }
 
     public Slowness(float duration) {
-        super(duration, new Texture(Gdx.files.internal("core/assets/slowness.png")), "Slowness");
+        super(duration, Assets.texture("slowness.png"), "Slowness");
         this.speedDebuff = 200;
     }
 
@@ -32,6 +33,5 @@ public class Slowness extends Effect {
             hero.addSpeedBonus(speedDebuff); // повернути бонус назад
             applied = false;
         }
-        icon.dispose();
     }
 }

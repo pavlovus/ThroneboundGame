@@ -1,5 +1,6 @@
 package com.mygdx.darkknight.weapons;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
@@ -16,8 +17,8 @@ public class BowWeapon extends Weapon {
 
     public BowWeapon(String texturePath, int damage, int width, int height, String bulletTexturePath) {
         super(texturePath, damage, width, height);
-        sound = Gdx.audio.newMusic(Gdx.files.internal("bow_shoot.mp3"));
-        bulletTexture = new Texture(bulletTexturePath);
+        sound = Assets.sound("bow_shoot.mp3");
+        bulletTexture = Assets.texture(bulletTexturePath);
         this.setName("Starbeam Bow");
     }
 
