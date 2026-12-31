@@ -1,12 +1,15 @@
 package com.mygdx.darkknight.effects;
 
+import com.mygdx.darkknight.Assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.mygdx.darkknight.Hero;
+import com.mygdx.darkknight.weapons.Weapon;
 
 public class Weakness extends Effect {
     private int damageDebuff;
     private boolean applied = false;
+    private Weapon weapon; // бонус знімаємо з тієї ж зброї, на яку наклали
 
     public Weakness(float duration, int damageDebuff, Texture texture) {
         super(duration, texture, "Weakness");
@@ -14,14 +17,15 @@ public class Weakness extends Effect {
     }
 
     public Weakness(float duration) {
-        super(duration, new Texture(Gdx.files.internal("core/assets/weakness.png")), "Weakness");
+        super(duration, Assets.texture("weakness.png"), "Weakness");
         this.damageDebuff = 1;
     }
 
     @Override
     protected void apply(Hero hero, float deltaTime) {
         if (!applied) {
-            hero.getCurrentWeapon().addDamageBonus(-damageDebuff);  // зменшити шкоду
+            weapon = hero.getCurrentWeapon();
+            weapon.addDamageBonus(-damageDebuff);  // зменшити шкоду
             applied = true;
         }
     }
@@ -29,10 +33,9 @@ public class Weakness extends Effect {
     @Override
     protected void end(Hero hero) {
         if (applied) {
-            hero.getCurrentWeapon().addDamageBonus(damageDebuff);  // відновити шкоду
+            weapon.addDamageBonus(damageDebuff);  // відновити шкоду
             applied = false;
         }
-        icon.dispose();
     }
 }
 
