@@ -1,10 +1,12 @@
 package com.mygdx.darkknight.menus;
 
 import com.mygdx.darkknight.Checkpoint;
+import com.mygdx.darkknight.Assets;
 import com.mygdx.darkknight.Ui;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -34,16 +36,16 @@ public class StartMenu implements Screen {
     private BitmapFont font;
     private Music backgroundMusic;
     private float alpha = 0;
+    private final int screenWidth = Gdx.graphics.getWidth();
+    private final int screenHeight = Gdx.graphics.getHeight();
 
     public StartMenu() {
         stage = new Stage(new ScreenViewport());
         Gdx.input.setInputProcessor(stage);
 
-        float screenWidth = Gdx.graphics.getWidth();
-        float screenHeight = Gdx.graphics.getHeight();
 
         backgroundTexture = new Texture(Gdx.files.internal("startingMenuImage.png"));
-        Image backgroundImage = new Image(backgroundTexture);
+        Image backgroundImage = new Image(Ui.cover(backgroundTexture));
         backgroundImage.setFillParent(true);
         stage.addActor(backgroundImage);
 
@@ -51,7 +53,7 @@ public class StartMenu implements Screen {
 
 
         Image titleImage = new Image(titleTexture);
-        titleImage.setSize(screenWidth*37/100, screenHeight*65/100);
+        titleImage.setSize(Ui.width()*37/100, screenHeight*65/100);
         titleImage.setPosition(
             (Gdx.graphics.getWidth() - titleImage.getWidth()) / 2f,  // Центрування по ширині
             Gdx.graphics.getHeight() - titleImage.getHeight()   // Відступ від верху
@@ -62,7 +64,7 @@ public class StartMenu implements Screen {
         subtitleTexture = new Texture(Gdx.files.internal("subtitle.png"));
 
         Image subtitleImage = new Image(subtitleTexture);
-        subtitleImage.setSize(screenWidth*37/100, screenHeight*65/100);
+        subtitleImage.setSize(Ui.width()*37/100, screenHeight*65/100);
         subtitleImage.setPosition(
             (Gdx.graphics.getWidth() - subtitleImage.getWidth()) / 2f,  // Центрування по ширині
             Gdx.graphics.getHeight() - subtitleImage.getHeight() - screenHeight/5  // Відступ від верху
@@ -88,7 +90,7 @@ public class StartMenu implements Screen {
         style.fontColor = Color.valueOf("C0C0C0");
 
         // Кнопки Start Game і Exit тепер будуть використовувати цей стиль
-        Checkpoint checkpoint = Checkpoint.load();
+        Checkpoint checkpoint = Checkpoint.loadLatest();
         TextButton continueButton = new TextButton("Continue", style);
         continueButton.addListener(new ClickListener() {
             @Override
@@ -122,21 +124,30 @@ public class StartMenu implements Screen {
         table.center();
         table.padTop(screenHeight*65/100);
 
-        // Три кнопки мають влізти туди ж, де були дві
-        float buttonHeight = screenHeight * (checkpoint != null ? 9.5f : 12f) / 100;
-        float buttonGap = screenHeight * (checkpoint != null ? 1.5f : 3f) / 100;
-        if (checkpoint != null) {
-            table.add(continueButton).width(screenWidth*22/100).height(buttonHeight).padBottom(buttonGap);
+        if (Ui.isTouch()) {
+            // Під пальці кнопки більші, тож стоять у ряд
+            for (TextButton button : checkpoint != null
+                ? new TextButton[]{continueButton, startButton, exitButton} : new TextButton[]{startButton, exitButton}) {
+                table.add(button).width(Ui.buttonWidth()).height(Ui.buttonHeight()).pad(0, screenHeight / 100, 0, screenHeight / 100);
+            }
+        } else {
+            // Три кнопки мають влізти туди ж, де були дві
+            float buttonHeight = screenHeight * (checkpoint != null ? 9.5f : 12f) / 100;
+            float buttonGap = screenHeight * (checkpoint != null ? 1.5f : 3f) / 100;
+            if (checkpoint != null) {
+                table.add(continueButton).width(Ui.buttonWidth()).height(buttonHeight).padBottom(buttonGap);
+                table.row();
+            }
+            table.add(startButton).width(Ui.buttonWidth()).height(buttonHeight).padBottom(buttonGap);
             table.row();
+            table.add(exitButton).width(Ui.buttonWidth()).height(buttonHeight).padBottom(buttonGap);
         }
-        table.add(startButton).width(screenWidth*22/100).height(buttonHeight).padBottom(buttonGap);
-        table.row();
-        table.add(exitButton).width(screenWidth*22/100).height(buttonHeight).padBottom(buttonGap);
         stage.addActor(table);
     }
 
     @Override
     public void render(float delta) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.BACK)) Gdx.app.exit();
         if (Gdx.input.getInputProcessor() != stage) {
             Gdx.input.setInputProcessor(stage);
         }
@@ -157,13 +168,18 @@ public class StartMenu implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         stage.getBatch().begin();
         stage.getBatch().setColor(0, 0, 0, 1f - alpha); // Чорне перекриття, що зникає
-        stage.getBatch().draw(backgroundTexture, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        stage.getBatch().draw(Assets.pixel(), 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         stage.getBatch().end();
         Gdx.gl.glDisable(GL20.GL_BLEND);
     }
 
     @Override
     public void resize(int width, int height) {
+        if (width == 0 || height == 0) return;
+        if (width != screenWidth || height != screenHeight) {
+            Gdx.app.postRunnable(() -> Ui.switchScreen(new StartMenu())); // меню розставлене під конкретний розмір
+            return;
+        }
         stage.getViewport().update(width, height, true);
     }
     @Override
