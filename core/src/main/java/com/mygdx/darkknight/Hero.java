@@ -1,7 +1,6 @@
 package com.mygdx.darkknight;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
@@ -35,7 +34,7 @@ public class Hero {
     private BitmapFont damageFont;
     private List<DamageIndicator> damageIndicators = new ArrayList<>();
     private boolean nextIsRight = true;
-    private Music hitSound;
+    private Sfx hitSound;
 
     private static class DamageIndicator {
         String text;

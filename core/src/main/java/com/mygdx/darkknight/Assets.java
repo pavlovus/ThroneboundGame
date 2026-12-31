@@ -1,7 +1,6 @@
 package com.mygdx.darkknight;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 
@@ -56,21 +55,26 @@ public class Assets {
     public static Texture explosionTexture;
     public static Texture sparkleTexture;
     public static BitmapFont damageFont; // спільний для всіх: раніше кожен ворог вантажив власну копію
-    public static Music meteorSound;
+    public static Sfx meteorSound;
+
+    private static final String[] SOUNDS = {
+        "axe.mp3", "bow_shoot.mp3", "chest1.mp3", "chooseWeapon.mp3", "door.mp3", "fireballWeapon.mp3",
+        "hurt.mp3", "mace.mp3", "spell.mp3", "sword.mp3", "wizard.mp3"
+    };
 
     private static boolean loaded = false;
 
     private static final Map<String, Texture> textures = new HashMap<>();
-    private static final Map<String, Music> sounds = new HashMap<>();
+    private static final Map<String, Sfx> sounds = new HashMap<>();
 
     /** Текстура з кешу: кожен файл читається з диска один раз за весь запуск. Звільняти її не треба. */
     public static Texture texture(String path) {
         return textures.computeIfAbsent(path, Texture::new);
     }
 
-    /** Звук з кешу, так само один на весь запуск. */
-    public static Music sound(String path) {
-        return sounds.computeIfAbsent(path, p -> Gdx.audio.newMusic(Gdx.files.internal(p)));
+    /** Короткий звук з кешу, так само один на весь запуск. */
+    public static Sfx sound(String path) {
+        return sounds.computeIfAbsent(path, p -> new Sfx(Gdx.audio.newSound(Gdx.files.internal(p))));
     }
 
     public static void load() {
@@ -82,7 +86,9 @@ public class Assets {
         explosionTexture = new Texture("sprites/explosion.png");
         sparkleTexture = new Texture("sprites/sparkle.png");
         damageFont = new BitmapFont(Gdx.files.internal("medievalLightFontSmaller.fnt"));
-        meteorSound = Gdx.audio.newMusic(Gdx.files.internal("fireball.mp3"));
+        meteorSound = sound("fireball.mp3");
+        // Android готує звук у фоні: якщо не почати заздалегідь, перший удар буде німим
+        for (String path : SOUNDS) sound(path);
 
         ghost_2Texture = new Texture("sprites/ghost_2.png");
         ghost_3Texture = new Texture("sprites/ghost_3.png");
@@ -139,10 +145,9 @@ public class Assets {
         explosionTexture.dispose();
         sparkleTexture.dispose();
         damageFont.dispose();
-        meteorSound.dispose();
         textures.values().forEach(Texture::dispose);
         textures.clear();
-        sounds.values().forEach(Music::dispose);
+        sounds.values().forEach(Sfx::dispose);
         sounds.clear();
 
         shortEnemyTexture.dispose();

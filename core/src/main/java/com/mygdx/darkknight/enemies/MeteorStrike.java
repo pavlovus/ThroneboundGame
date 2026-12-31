@@ -1,7 +1,7 @@
 package com.mygdx.darkknight.enemies; // Або com.mygdx.darkknight.effects, як я пропонував раніше
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
+import com.mygdx.darkknight.Sfx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
@@ -41,7 +41,7 @@ public class MeteorStrike {
     private float initialMeteorScale = 0.5f; // Початковий розмір метеорита
     private float finalMeteorScale = 0.25f;  // Кінцевий розмір метеорита (можна налаштувати)
     private List<Bullet> bullets;
-    private Music sound;
+    private Sfx sound;
 
 
     public MeteorStrike(float x, float y, Hero hero, GameMap gameMap, Texture warningTexture, Texture explosionTexture, int damage, List<Bullet> bullets) {
