@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class Hero {
+    private static final float MAX_STEP = 12f;
     private Texture texture;
     private float x, y;
     private final int width = 25, height = 32;
@@ -55,7 +56,7 @@ public class Hero {
     }
 
     public Hero(String texturePath, float x, float y, int health, int armor, Weapon weapon) {
-        texture = new Texture(texturePath);
+        texture = Assets.texture(texturePath);
         this.x = x;
         this.y = y;
         dead = false;
@@ -65,12 +66,19 @@ public class Hero {
         maxArmor = armor;
         this.currentWeapon = weapon;
         weapons.add(weapon);
-        damageFont = new BitmapFont(Gdx.files.internal("assets/medievalLightFontSmaller.fnt"));
-        damageFont.getData().setScale(1.0f);
-        hitSound = Gdx.audio.newMusic(Gdx.files.internal("hurt.mp3"));
+        damageFont = Assets.damageFont;
+        hitSound = Assets.sound("hurt.mp3");
     }
 
     public void moveWithCollision(float dx, float dy, GameMap map) {
+        // Дрібними кроками: з кількома зіллями швидкості один кадр довший за товщину стіни
+        int steps = (int) Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / MAX_STEP);
+        for (int i = 0; i < steps; i++) {
+            step(dx / steps, dy / steps, map);
+        }
+    }
+
+    private void step(float dx, float dy, GameMap map) {
         Rectangle futureRect = new Rectangle(x + dx, y, width, height);
         if (!map.isCellBlocked(futureRect)) {
             x += dx;
@@ -93,7 +101,7 @@ public class Hero {
             }
         } else {
             if(armor>0){
-                armor -= dmg;
+                armor = Math.max(0, armor - dmg);
             } else {
                 health -= dmg;
                 if (health <= 0){
@@ -107,9 +115,7 @@ public class Hero {
     }
 
     public void heal(int heal) {
-        if(health <= 100 - heal){
-            health += heal;
-        }
+        health = Math.min(maxHealth, health + heal);
     }
 
     public void addSpell(Effect effect) {
@@ -177,10 +183,6 @@ public class Hero {
 
     public float getCenterY() {
         return y + height / 2f;
-    }
-
-    public void dispose() {
-        texture.dispose();
     }
 
     public void setLocation(float x, float y) {
