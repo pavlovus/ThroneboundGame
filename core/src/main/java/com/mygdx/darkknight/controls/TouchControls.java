@@ -321,6 +321,9 @@ public class TouchControls extends InputAdapter implements PlayerControls {
                 aiming = false;
                 aimCancelled = true;
             }
+        } else if (moveStick.pointer == NONE && x < screenWidth * 0.45f && Gdx.input.isTouched(pointer)) {
+            // Палець поклали ще під час завантаження або паузи: рух починається без повторного дотику
+            moveStick.grab(pointer, x, y);
         }
         return true;
     }
