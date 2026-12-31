@@ -74,6 +74,7 @@ run {
 jar {
   archiveFileName.set("${appName}-${projectVersion}.jar")
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+  dependsOn configurations.runtimeClasspath // без цього core.jar ще не існує на момент пакування
   from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
   from(sourceSets.main.resources.srcDirs) // Включаємо ресурси (assets) у JAR
   exclude('META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
@@ -162,24 +163,24 @@ construo {
   targets.configure {
     create("linuxX64", Target.Linux) {
       architecture.set(Target.Architecture.X86_64)
-      jdkUrl.set("https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.15%2B6/OpenJDK17U-jdk_x64_linux_hotspot_17.0.15_6.tar.gz")
+      jdkUrl.set("https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.8%2B9/OpenJDK21U-jdk_x64_linux_hotspot_21.0.8_9.tar.gz")
     }
     create("macM1", Target.MacOs) {
       architecture.set(Target.Architecture.AARCH64)
-      jdkUrl.set("https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.15%2B6/OpenJDK17U-jdk_aarch64_mac_hotspot_17.0.15_6.tar.gz")
+      jdkUrl.set("https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.8%2B9/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.8_9.tar.gz")
       identifier.set("com.mygdx.darkknight." + appName)
       macIcon.set(project.file("icons/logo.icns"))
     }
     create("macX64", Target.MacOs) {
       architecture.set(Target.Architecture.X86_64)
-      jdkUrl.set("https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.15%2B6/OpenJDK17U-jdk_x64_mac_hotspot_17.0.15_6.tar.gz")
+      jdkUrl.set("https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.8%2B9/OpenJDK21U-jdk_x64_mac_hotspot_21.0.8_9.tar.gz")
       identifier.set("com.mygdx.darkknight." + appName)
       macIcon.set(project.file("icons/logo.icns"))
     }
     create("winX64", Target.Windows) {
       architecture.set(Target.Architecture.X86_64)
       icon.set(project.file("icons/logo.png"))
-      jdkUrl.set("https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.15%2B6/OpenJDK17U-jdk_x64_windows_hotspot_17.0.15_6.zip")
+      jdkUrl.set("https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.8%2B9/OpenJDK21U-jdk_x64_windows_hotspot_21.0.8_9.zip")
       // useConsole.set(true) // Розкоментуйте для дебагу
     }
   }
@@ -206,4 +207,34 @@ startScripts.classpath = project.tasks.jar.outputs.files
 
 if (project.hasProperty('enableGraalNative') && enableGraalNative == 'true') {
   apply from: file("nativeimage.gradle")
+}
+
+// Тека з .exe, вбудованою Java та інструкцією
+tasks.register('zipWindows', Zip) {
+  dependsOn 'packageWinX64'
+  destinationDirectory = rootProject.file('dist')
+  archiveFileName = 'Thronebound-Windows.zip'
+  into(appName) {
+    from layout.buildDirectory.dir('construo/winX64/roast')
+    from(file('README-Windows.txt')) { rename { 'README.txt' } }
+  }
+}
+
+// ./gradlew release -> готові до запуску архіви в dist/
+tasks.register('release') {
+  group = 'build'
+  description = 'Збирає Windows- та macOS-версії з вбудованою Java в теку dist/'
+  dependsOn 'zipWindows', 'buildMacAppBundleMacM1'
+  doLast {
+    def dist = rootProject.file('dist')
+    dist.mkdirs()
+    // Zip від Construo губить права на виконання, тож .app пакуємо системним ditto (є лише на macOS)
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+      def app = layout.buildDirectory.dir('construo/macM1/Thronebound.app').get().asFile
+      def zip = new File(dist, 'Thronebound-macOS.zip')
+      zip.delete()
+      def result = new ProcessBuilder('ditto', '-c', '-k', '--keepParent', app.path, zip.path).inheritIO().start().waitFor()
+      if (result != 0) throw new GradleException("ditto exited with code $result")
+    }
+  }
 }
