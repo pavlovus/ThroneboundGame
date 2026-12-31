@@ -59,7 +59,7 @@ public class Bullet {
         float dx = (float) (speed * Math.cos(Math.toRadians(angle))) * delta;
         float dy = (float) (speed * Math.sin(Math.toRadians(angle))) * delta;
         Rectangle futureRect = new Rectangle(position.x + dx, position.y + dy, width, height);
-        if (!map.isCellBlocked(futureRect)) {
+        if (!map.isCellBlocked(futureRect) && map.contains(futureRect)) {
             position.x += dx;
             position.y += dy;
         } else {

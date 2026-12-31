@@ -31,6 +31,7 @@ public class GameMap {
     private static final int CELL_SIZE = 64;
     private Rectangle[][] obstacleGrid;
     private int gridWidth, gridHeight;
+    private int mapWidth, mapHeight;
 
     public GameMap(String mapFilePath) {
         try {
@@ -100,8 +101,10 @@ public class GameMap {
 
     private void buildObstacleGrid() {
         MapProperties size = map.getProperties();
-        gridWidth = size.get("width", Integer.class) * size.get("tilewidth", Integer.class) / CELL_SIZE + 1;
-        gridHeight = size.get("height", Integer.class) * size.get("tileheight", Integer.class) / CELL_SIZE + 1;
+        mapWidth = size.get("width", Integer.class) * size.get("tilewidth", Integer.class);
+        mapHeight = size.get("height", Integer.class) * size.get("tileheight", Integer.class);
+        gridWidth = mapWidth / CELL_SIZE + 1;
+        gridHeight = mapHeight / CELL_SIZE + 1;
         List<List<Rectangle>> cells = new ArrayList<>(Collections.nCopies(gridWidth * gridHeight, null));
         for (MapObject obj : obstacles) {
             if (!(obj instanceof RectangleMapObject)) continue;
@@ -127,6 +130,11 @@ public class GameMap {
 
     private int gridY(float y) {
         return MathUtils.clamp(MathUtils.floor(y / CELL_SIZE), 0, gridHeight - 1);
+    }
+
+    /** Чи лежить прямокутник хоч частково на мапі. Поза нею стін немає, і снаряд летів би вічно. */
+    public boolean contains(Rectangle rect) {
+        return rect.x < mapWidth && rect.y < mapHeight && rect.x + rect.width > 0 && rect.y + rect.height > 0;
     }
 
     public boolean isTouchingDoors(Rectangle rect) {
