@@ -122,6 +122,8 @@ public class TbGame implements Screen {
     private Checkpoint safeState;  // останній спокійний момент: на нього повернемось, якщо зараз вийти
     private float safeStateTimer = 0f;
     private static final float SAFE_STATE_INTERVAL = 0.5f;
+    private static final float AUTOSAVE_INTERVAL = 10f;
+    private float autosaveTimer = AUTOSAVE_INTERVAL;
     private long run; // відрізняє це проходження від інших збережених
     private Weapon[] chestWeapons; // початковий вміст скринь за їхнім номером
     private Effect[] chestEffects;
@@ -626,6 +628,7 @@ public class TbGame implements Screen {
     /** Поза боєм двічі на секунду запам'ятовує стан: посеред бою зберегтися не можна. */
     private void rememberSafeState(float delta) {
         safeStateTimer -= delta;
+        autosaveTimer -= delta;
         if (safeStateTimer > 0 || gameMap.isDoorsClosed() || hero.isDead()) return;
         safeStateTimer = SAFE_STATE_INTERVAL;
         safeState = captureState();
@@ -633,6 +636,11 @@ public class TbGame implements Screen {
         safeState.health = hero.getHealth();
         safeState.armor = hero.getArmor();
         safeState.respawn = checkpoint;
+        // На випадок, коли гра не встигне попрощатися: розрядився телефон чи систему перезавантажили
+        if (autosaveTimer <= 0) {
+            autosaveTimer = AUTOSAVE_INTERVAL;
+            saveSuspended();
+        }
     }
 
     private void saveSuspended() {
